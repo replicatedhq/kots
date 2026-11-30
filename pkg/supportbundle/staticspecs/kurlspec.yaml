@@ -382,7 +382,7 @@ spec:
         outcomes:
           - fail:
               when: "true"
-              message: 'The etcd database has reached its size limit and etcd has raised a NOSPACE alarm, so the cluster rejects changes. To free the space, defragment etcd and then clear the alarm. On each control plane node, run: kubectl -n kube-system exec etcd-<node name> -- etcdctl --endpoints 127.0.0.1:2379 --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key --cacert /etc/kubernetes/pki/etcd/ca.crt defrag. Then run the same command once more with "alarm disarm" in place of "defrag". List the etcd pods with: kubectl -n kube-system get pods -l component=etcd'
+              message: 'The etcd database has reached its size limit and etcd has raised a NOSPACE alarm, so the cluster rejects changes. To free the space, compact old revisions, defragment etcd, then clear the alarm. List the etcd pods with: kubectl -n kube-system get pods -l component=etcd. Get the current revision by running: kubectl -n kube-system exec etcd-<node name> -- etcdctl --endpoints 127.0.0.1:2379 --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key --cacert /etc/kubernetes/pki/etcd/ca.crt endpoint status -w json, and note the "revision" value. Then run the same command three more times, replacing "endpoint status -w json" with: "compact <revision>" (once), "defrag" (once for each etcd pod, changing etcd-<node name> each time), and "alarm disarm" (once).'
           - pass:
               when: "false"
               message: etcdserver database is not too large
