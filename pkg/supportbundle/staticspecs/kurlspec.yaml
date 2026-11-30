@@ -382,7 +382,7 @@ spec:
         outcomes:
           - fail:
               when: "true"
-              message: "etcdserver database has grown too large.  See https://community.replicated.com/t/kubernetes-cluster-is-down-and-reporting-etcdserver-mvcc-database-size-exceeded/1428"
+              message: 'The etcd database has reached its size limit and etcd has raised a NOSPACE alarm, so the cluster rejects changes. To free the space, defragment etcd and then clear the alarm. On each control plane node, run: kubectl -n kube-system exec etcd-<node name> -- etcdctl --endpoints 127.0.0.1:2379 --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key --cacert /etc/kubernetes/pki/etcd/ca.crt defrag. Then run the same command once more with "alarm disarm" in place of "defrag". List the etcd pods with: kubectl -n kube-system get pods -l component=etcd'
           - pass:
               when: "false"
               message: etcdserver database is not too large
@@ -431,7 +431,7 @@ spec:
         outcomes:
           - fail:
               when: "true"
-              message: "If you have been removing and adding nodes then, you might want ensure that you are not facing the scenario described in the community topic: https://community.replicated.com/t/1099"
+              message: 'If nodes have been removed from the cluster, Ceph can keep a mon for a removed node stuck in Pending. To fix it, stop the operator with: kubectl -n rook-ceph scale --replicas=0 deployment/rook-ceph-operator. Remove the removed node''s entry with: kubectl -n rook-ceph edit configmap rook-ceph-mon-endpoints. Delete the Pending mon pod (kubectl -n rook-ceph get pods -l app=rook-ceph-mon), then start the operator again with: kubectl -n rook-ceph scale --replicas=1 deployment/rook-ceph-operator. Confirm with: kubectl -n rook-ceph exec deployment/rook-ceph-operator -- ceph status (expect HEALTH_OK). Upgrading Rook avoids this issue.'
           - pass:
               when: "false"
               message: "You are not using a Rook versions < 1.4 and/or your Ceph status is OK"
@@ -455,8 +455,7 @@ spec:
         outcomes:
           - fail:
               when: "false"
-              message: https://replicated.app is unhealthy. License and software update checks from replicated will fail. If this is locked down environment, please check your proxy settings.
-              uri: https://kurl.sh/docs/install-with-kurl/proxy-installs
+              message: 'https://replicated.app is unhealthy. License and software update checks from Replicated will fail. If this host reaches the internet through a proxy, check that kurl.proxyAddress in the kURL installer spec points to a reachable proxy and that replicated.app is not listed in kurl.additionalNoProxyAddresses. Confirm the host can reach https://replicated.app over HTTPS.'
           - pass:
               when: "true"
               message: https://replicated.app host is healthy
