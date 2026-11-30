@@ -9,7 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 	troubleshootloader "github.com/replicatedhq/troubleshoot/pkg/loader"
-	"go.yaml.in/yaml/v2"
+	"go.yaml.in/yaml/v4"
 )
 
 const unsupportedTroubleshootAnnotation = "kots.io/unsupported-troubleshoot"

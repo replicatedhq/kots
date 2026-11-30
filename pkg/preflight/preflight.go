@@ -32,7 +32,7 @@ import (
 	"github.com/replicatedhq/troubleshoot/pkg/multitype"
 	troubleshootpreflight "github.com/replicatedhq/troubleshoot/pkg/preflight"
 	"go.uber.org/zap"
-	"go.yaml.in/yaml/v2"
+	"go.yaml.in/yaml/v4"
 	corev1 "k8s.io/api/core/v1"
 	kuberneteserrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

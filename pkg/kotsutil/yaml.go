@@ -7,7 +7,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/util"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 	k8syaml "sigs.k8s.io/yaml"
 )
 
