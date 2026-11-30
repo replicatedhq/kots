@@ -255,9 +255,9 @@ func getLatestTagFromGithub(getReleases getReleaseFn, owner, repo string, match 
 
 	var matches []*github.RepositoryRelease
 	for _, release := range releases {
-		if release.TagName != nil && match(*release.TagName) {
+		if match(release.TagName) {
 			// exclude pre-releases
-			if release.Prerelease != nil && *release.Prerelease {
+			if release.Prerelease {
 				continue
 			}
 			matches = append(matches, release)
@@ -266,7 +266,7 @@ func getLatestTagFromGithub(getReleases getReleaseFn, owner, repo string, match 
 
 	s := GithubReleaseSorter(matches)
 	sort.Sort(s)
-	return *s[len(s)-1].TagName, nil
+	return s[len(s)-1].TagName, nil
 }
 
 func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
@@ -278,7 +278,14 @@ func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
 		httpClient = oauth2.NewClient(context.Background(), ts)
 	}
 
-	client := github.NewClient(httpClient)
+	var clientOpts []github.ClientOptionsFunc
+	if httpClient != nil {
+		clientOpts = append(clientOpts, github.WithHTTPClient(httpClient))
+	}
+	client, err := github.NewClient(clientOpts...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create github client: %w", err)
+	}
 	var releases []*github.RepositoryRelease
 	listOptions := github.ListOptions{
 		Page:    0,
