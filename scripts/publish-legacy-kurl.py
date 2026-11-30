@@ -33,7 +33,7 @@ def public_url(bucket, key):
 def public_open(url, method="GET"):
     headers = {"Cache-Control": "no-cache", "User-Agent": "Replicated-kURL-Release-Publisher/1.0"}
     if url.startswith("https://s3.kurl.sh/"):
-        headers = {}
+        del headers["Cache-Control"]
     return urlopen(Request(url, method=method, headers=headers), timeout=45)
 
 
