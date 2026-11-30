@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	oidc "github.com/coreos/go-oidc"
+	oidc "github.com/coreos/go-oidc/v3/oidc"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/embeddedcluster"
 	"github.com/replicatedhq/kots/pkg/handlers/types"
@@ -170,7 +170,7 @@ func (h *Handler) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	oauth2Config, err := identity.GetKotsadmOAuth2Config(r.Context(), clientset, namespace, *provider)
+	oauth2Config, err := identity.GetKotsadmOAuth2Config(r.Context(), clientset, namespace, provider)
 	if err != nil {
 		logger.Error(errors.Wrap(err, "failed to get kotsadm oauth2 config"))
 		w.WriteHeader(http.StatusInternalServerError)
@@ -212,7 +212,7 @@ func (h *Handler) OIDCLoginCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	oauth2Config, err := identity.GetKotsadmOAuth2Config(r.Context(), clientset, namespace, *provider)
+	oauth2Config, err := identity.GetKotsadmOAuth2Config(r.Context(), clientset, namespace, provider)
 	if err != nil {
 		logger.Error(errors.Wrap(err, "failed to get kotsadm oauth2 config"))
 		w.WriteHeader(http.StatusInternalServerError)
