@@ -34,7 +34,7 @@ func lintFileHasValidYAML(file types.SpecFile) []types.LintExpression {
 
 	reader := bytes.NewReader([]byte(file.Content))
 	decoder := yaml.NewDecoder(reader)
-	decoder.SetStrict(true)
+	decoder.KnownFields(true)
 
 	for {
 		var doc interface{}
