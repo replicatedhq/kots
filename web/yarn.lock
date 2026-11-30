@@ -2354,31 +2354,6 @@
   dependencies:
     "@sinonjs/commons" "^3.0.1"
 
-"@svgdotjs/svg.draggable.js@^3.0.4":
-  version "3.0.7"
-  resolved "https://registry.yarnpkg.com/@svgdotjs/svg.draggable.js/-/svg.draggable.js-3.0.7.tgz#49e8caa54d86346df6fd3f1b2a79d7222be3f50a"
-  integrity sha512-yL2BZ2TSMNm2e8GXteXPjgd65bg0k0zJYyzRgeqcIRrpJd9GkesUFXqoLvtv9PLFH0AkTLfMXWUMUkUbTKFlVQ==
-
-"@svgdotjs/svg.filter.js@^3.0.8":
-  version "3.0.10"
-  resolved "https://registry.yarnpkg.com/@svgdotjs/svg.filter.js/-/svg.filter.js-3.0.10.tgz#c47bb8c0a9c38cc0515337cbd85544e6320e96d8"
-  integrity sha512-ynuqRmTRiQgy0XDV/aVV63+RMAAGxRa3qRxb0rowTFRfEJ7qJZ/CbMSuH87/TP1j1zauQhE48DFWQcxrxBv5aQ==
-
-"@svgdotjs/svg.js@^3.2.4":
-  version "3.2.8"
-  resolved "https://registry.yarnpkg.com/@svgdotjs/svg.js/-/svg.js-3.2.8.tgz#1b16c8792407f25e265f9326143bcb55fb85754c"
-  integrity sha512-NUdbI/7FDdqGpzKmqr09IQoy9MUcrAC/3bC8gLgXi6OfJuyri450zMLvJekFUhuq3iN5gpdPjoSoStNl9Eijfg==
-
-"@svgdotjs/svg.resize.js@^2.0.2":
-  version "2.0.7"
-  resolved "https://registry.yarnpkg.com/@svgdotjs/svg.resize.js/-/svg.resize.js-2.0.7.tgz#f9c254271a35c18371564b4a782464fc6870f854"
-  integrity sha512-6zTGBB6WXA2AO+b27U5++smxqN0DCsJD86gQV3ae8dC3E0twBdMcFa1HxBoq/f03F1xWus1ErF9BelhENnw9Lw==
-
-"@svgdotjs/svg.select.js@^4.0.1":
-  version "4.0.5"
-  resolved "https://registry.yarnpkg.com/@svgdotjs/svg.select.js/-/svg.select.js-4.0.5.tgz#b74f52929cce315e1d0eb040dd22d4c5356d850c"
-  integrity sha512-Bw/7uu3zx7GjP0RV2PpbL+sLOesuHvBKXNRLvoVlZcIBrPEKxtqNm8Qt9/Nl8hZCHYCGzS3z7USlPinXBg3nJw==
-
 "@tanstack/match-sorter-utils@8.8.4":
   version "8.8.4"
   resolved "https://registry.yarnpkg.com/@tanstack/match-sorter-utils/-/match-sorter-utils-8.8.4.tgz#0b2864d8b7bac06a9f84cb903d405852cc40a457"
@@ -3247,11 +3222,6 @@
   resolved "https://registry.yarnpkg.com/@xtuc/long/-/long-4.2.2.tgz#d291c6a4e97989b5c61d9acf396ae4fe133a718d"
   integrity sha512-NuHqBY1PB/D8xU6s/thBgOAiAP7HOYDQ32+BFZILJ8ivkUkAHQnWfn6WhL79Owj1qmUnoN/YPhktdIoucipkAQ==
 
-"@yr/monotone-cubic-spline@^1.0.3":
-  version "1.0.3"
-  resolved "https://registry.yarnpkg.com/@yr/monotone-cubic-spline/-/monotone-cubic-spline-1.0.3.tgz#7272d89f8e4f6fb7a1600c28c378cc18d3b577b9"
-  integrity sha512-FQXkOta0XBSUPHndIKON2Y9JeQz5ZeMqLYZVVK93FliNBFm7LNMIZmY6FrMEB9XPcDbE2bekMbZD6kzDkxwYjA==
-
 accepts@~1.3.8:
   version "1.3.8"
   resolved "https://registry.yarnpkg.com/accepts/-/accepts-1.3.8.tgz#0bf0be125b67014adcb0b0921e62db7bffe16b2e"
@@ -3378,17 +3348,17 @@ anymatch@^3.1.3, anymatch@~3.1.2:
     normalize-path "^3.0.0"
     picomatch "^2.0.4"
 
-apexcharts@^4.7.0:
-  version "4.7.0"
-  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-4.7.0.tgz#27e578a2fd66847d8ea425aeea1de56d6be42f21"
-  integrity sha512-iZSrrBGvVlL+nt2B1NpqfDuBZ9jX61X9I2+XV0hlYXHtTwhwLTHDKGXjNXAgFBDLuvSYCB/rq2nPWVPRv2DrGA==
+apex-commons@^0.11.0:
+  version "0.11.1"
+  resolved "https://registry.yarnpkg.com/apex-commons/-/apex-commons-0.11.1.tgz#c697e1cf8fabc0deb9b8f76897a2c5c1342e5f78"
+  integrity sha512-NZSuYHD8Yhag7c9a7eeRoYjd01XaIRQ5bE2KBgZU3J59FSs9CzZa7kzYIIs5ibLfEGES3ShbD8aDYhqrMisKSQ==
+
+apexcharts@^8.10.0:
+  version "8.10.0"
+  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-8.10.0.tgz#e66ab450ba3cce646f40fb778d45cb0ddd242c09"
+  integrity sha512-aX0/ukrXT0Cg9rHdFAmDgOFnEAq4zb263oZtlWHENP1xx+15iYS2hRKlQC4JCU54AO8Iwkw70LCk2FEr8hYL8A==
   dependencies:
-    "@svgdotjs/svg.draggable.js" "^3.0.4"
-    "@svgdotjs/svg.filter.js" "^3.0.8"
-    "@svgdotjs/svg.js" "^3.2.4"
-    "@svgdotjs/svg.resize.js" "^2.0.2"
-    "@svgdotjs/svg.select.js" "^4.0.1"
-    "@yr/monotone-cubic-spline" "^1.0.3"
+    apex-commons "^0.11.0"
 
 arg@^5.0.2:
   version "5.0.2"
