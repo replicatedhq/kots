@@ -5,13 +5,13 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/pact-foundation/pact-go/dsl"
+	"github.com/pact-foundation/pact-go/v2/consumer"
 	"github.com/pkg/errors"
 )
 
 func Test_CheckConnectivity(t *testing.T) {
-	var test = func() (err error) {
-		req, err := http.NewRequest("GET", fmt.Sprintf("http://localhost:%d/", pact.Server.Port), nil)
+	var test = func(config consumer.MockServerConfig) (err error) {
+		req, err := http.NewRequest("GET", fmt.Sprintf("http://localhost:%d/", config.Port), nil)
 		if err != nil {
 			return errors.Wrap(err, "create request")
 		}
@@ -24,18 +24,15 @@ func Test_CheckConnectivity(t *testing.T) {
 		return nil
 	}
 
-	pact.AddInteraction().
+	err := pact.
+		AddInteraction().
 		Given("Empty state").
 		UponReceiving("Check connectivity").
-		WithRequest(dsl.Request{
-			Method: "GET",
-			Path:   dsl.String("/"),
-		}).
-		WillRespondWith(dsl.Response{
-			Status: 200,
-		})
+		WithRequest("GET", "/").
+		WillRespondWith(200).
+		ExecuteTest(t, test)
 
-	if err := pact.Verify(test); err != nil {
+	if err != nil {
 		t.Fatalf("Error on Verify: %v", err)
 	}
 }
