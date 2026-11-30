@@ -35,6 +35,9 @@ on:
       backfill_plan_sha256:
         description: 'SHA-256 of the exact publication plan'
         type: string
+      backfill_recipient_b64:
+        description: 'Base64 public certificate for an encrypted split-route staging receipt'
+        type: string
   release:
     types: [released]
 
@@ -47,7 +50,8 @@ jobs:
       github.event_name != 'workflow_dispatch' ||
       (inputs.backfill_phase == '' && inputs.backfill_draft_id == '' &&
        inputs.backfill_plan_asset_id == '' && inputs.backfill_asset_id == '' &&
-       inputs.backfill_plan_b64 == '' && inputs.backfill_plan_sha256 == '')
+       inputs.backfill_plan_b64 == '' && inputs.backfill_plan_sha256 == '' &&
+       inputs.backfill_recipient_b64 == '')
     runs-on: ubuntu-latest
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.KURL_ADDONS_AWS_ACCESS_KEY_ID }}
@@ -123,6 +127,8 @@ jobs:
   backfill-kurl-addon:
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      inputs.backfill_phase != 'authorize-split-staging' &&
+      inputs.backfill_recipient_b64 == '' &&
       (inputs.backfill_phase != '' || inputs.backfill_draft_id != '' ||
        inputs.backfill_plan_asset_id != '' || inputs.backfill_asset_id != '' ||
        inputs.backfill_plan_b64 != '' || inputs.backfill_plan_sha256 != '')
@@ -154,3 +160,51 @@ jobs:
           AWS_DEFAULT_REGION: us-east-1
           AWS_PAGER: ''
         run: bash scripts/publish-legacy-kurl-origin.sh apply
+
+  authorize-split-staging:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.backfill_phase == 'authorize-split-staging'
+    concurrency: kots-kurl-legacy-backfill
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BACKFILL_PHASE: ${{ inputs.backfill_phase }}
+      BACKFILL_DRAFT_ID: ${{ inputs.backfill_draft_id }}
+      BACKFILL_PLAN_ASSET_ID: ${{ inputs.backfill_plan_asset_id }}
+      BACKFILL_ASSET_ID: ${{ inputs.backfill_asset_id }}
+      BACKFILL_PLAN_B64: ${{ inputs.backfill_plan_b64 }}
+      BACKFILL_PLAN_SHA256: ${{ inputs.backfill_plan_sha256 }}
+      ADDON_VERSION: ${{ inputs.addon_version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the inline publication plan
+        run: bash scripts/publish-legacy-kurl-origin.sh verify
+      - name: Install AWS signing SDK
+        if: ${{ !inputs.no_publish }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/legacy-kurl-venv"
+          "$RUNNER_TEMP/legacy-kurl-venv/bin/python" -m pip --disable-pip-version-check install --require-hashes --only-binary=:all: -r scripts/legacy-kurl-signing-requirements.txt
+      - name: Encrypt two scoped staging PUTs for the recipient
+        if: ${{ !inputs.no_publish }}
+        env:
+          BACKFILL_RECIPIENT_B64: ${{ inputs.backfill_recipient_b64 }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.KURL_ADDONS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.KURL_ADDONS_AWS_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          work="$RUNNER_TEMP/legacy-kurl-origin"
+          "$RUNNER_TEMP/legacy-kurl-venv/bin/python" scripts/publish-legacy-kurl.py authorize-split-staging \
+            --plan "$work/plan.json" --output "$work/staging-puts.cms"
+      - name: Upload the encrypted staging receipt
+        if: ${{ !inputs.no_publish }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: legacy-kurl-staging-puts
+          path: ${{ runner.temp }}/legacy-kurl-origin/staging-puts.cms
+          if-no-files-found: error
+          retention-days: 1

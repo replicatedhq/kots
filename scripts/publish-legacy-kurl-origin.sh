@@ -3,16 +3,17 @@ set -euo pipefail
 
 [[ "${GITHUB_REPOSITORY,,}" == replicatedhq/kots && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
 case "${BACKFILL_PHASE:-}" in
-  validate-stage|stage|finalize|restore-origin-pointer) ;;
-  *) echo 'Specify validate-stage, stage, finalize, or restore-origin-pointer.' >&2; exit 1 ;;
+  validate-stage|stage|finalize|restore-origin-pointer|authorize-split-staging) ;;
+  *) echo 'Specify a supported historical KOTS origin operation.' >&2; exit 1 ;;
 esac
 [[ "${BACKFILL_PLAN_SHA256:-}" =~ ^[a-f0-9]{64}$ ]]
 if [[ -n "${BACKFILL_PLAN_B64:-}" ]]; then
-  [[ "$BACKFILL_PHASE" == finalize ]]
+  [[ "$BACKFILL_PHASE" == finalize || "$BACKFILL_PHASE" == restore-origin-pointer || "$BACKFILL_PHASE" == authorize-split-staging ]]
   [[ -z "${BACKFILL_DRAFT_ID:-}${BACKFILL_PLAN_ASSET_ID:-}${BACKFILL_ASSET_ID:-}" ]]
   [[ "$BACKFILL_PLAN_B64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]
   [[ "${#BACKFILL_PLAN_B64}" -le 32000 ]]
 else
+  [[ "$BACKFILL_PHASE" != authorize-split-staging ]]
   [[ "${BACKFILL_DRAFT_ID:-}" =~ ^[1-9][0-9]*$ ]]
   [[ "${BACKFILL_PLAN_ASSET_ID:-}" =~ ^[1-9][0-9]*$ ]]
   if [[ "$BACKFILL_PHASE" == stage || "$BACKFILL_PHASE" == validate-stage ]]; then

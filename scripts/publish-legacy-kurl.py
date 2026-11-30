@@ -1,15 +1,17 @@
 """Stage, promote, finalize, or roll back one verified historical kURL add-on."""
 
 from argparse import ArgumentParser
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from copy import deepcopy
 from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 import json
 import os
 import re
+import ssl
 import subprocess
 import time
 
@@ -30,6 +32,8 @@ def public_url(bucket, key):
 
 def public_open(url, method="GET"):
     headers = {"Cache-Control": "no-cache", "User-Agent": "Replicated-kURL-Release-Publisher/1.0"}
+    if url.startswith("https://s3.kurl.sh/"):
+        headers = {}
     return urlopen(Request(url, method=method, headers=headers), timeout=45)
 
 
@@ -144,6 +148,48 @@ def create_plan(args):
     return plan
 
 
+SPLIT_VERSIONS = frozenset((
+    "1.110.0", "1.123.1", "1.124.15", "1.124.17", "1.128.3", "1.129.2",
+    "1.130.0", "1.130.1", "1.131.0", "1.133.0", "1.134.3",
+))
+
+
+def validate_origin_routes(plan):
+    version = plan["version"]
+    old_mirror_url = plan["old_mirror_row"]["origin"]
+    old_origin_url = plan["old_origin_row"]["url"]
+    split = plan.get("alternate_origin")
+    if split is None:
+        if old_mirror_url != old_origin_url:
+            raise ValueError("The original catalog routes differ")
+        return plan["origin_url"]
+
+    candidate, original = split["candidate"], split["original"]
+    original_url = re.escape(public_url(ORIGIN, "")) + rf"(?:test/)?kotsadm-{re.escape(version)}-[a-f0-9]{{7}}\.tar\.gz"
+    if (version not in SPLIT_VERSIONS or old_mirror_url == old_origin_url
+            or not all(re.fullmatch(original_url, url) for url in (old_mirror_url, old_origin_url))
+            or plan["original"]["origin_url"] != old_mirror_url or original["url"] != old_origin_url):
+        raise ValueError("Unexpected historical origin routes")
+    if not all(re.fullmatch("[a-f0-9]{64}", data["sha256"])
+               and type(data["size"]) is int and 0 < data["size"] < 5 * 1024**3
+               for data in (candidate, original)):
+        raise ValueError("Invalid alternate origin seal")
+    if len({candidate["sha256"], original["sha256"],
+            plan["candidate"]["sha256"], plan["original"]["sha256"]}) != 4:
+        raise ValueError("The two routes must retain distinct archive identities")
+    key = f"{STAGE_PREFIX}kotsadm-{version}-origin-baseline-{candidate['sha256']}.tar.gz"
+    if candidate["key"] != key or candidate["url"] != public_url(ORIGIN, key):
+        raise ValueError("Unexpected alternate origin object")
+    return candidate["url"]
+
+
+def verify_staged_routes(plan):
+    verify_public_bytes(plan["origin_url"], plan["candidate"])
+    if "alternate_origin" in plan:
+        alternate = plan["alternate_origin"]["candidate"]
+        verify_public_bytes(alternate["url"], alternate)
+
+
 def validate_plan(plan):
     filename = marker(plan, plan["version"])
     sha = plan["candidate"]["sha256"]
@@ -160,12 +206,12 @@ def validate_plan(plan):
     origin_url = public_url(ORIGIN, origin_key)
     if plan["mirror_key"] != "external/" + filename or plan["origin_key"] != origin_key or plan["origin_url"] != origin_url:
         raise ValueError("Plan targets an unexpected object")
+    alternate_url = validate_origin_routes(plan)
     if (plan["old_mirror_row"]["version"] != plan["version"]
             or plan["old_origin_row"]["version"] != plan["version"]
             or plan["new_mirror_row"] != {**plan["old_mirror_row"], "origin": origin_url, "sha256Sum": sha}
-            or plan["new_origin_row"] != {**plan["old_origin_row"], "url": origin_url}
-            or plan["old_mirror_row"]["sha256Sum"] != plan["original"]["sha256"]
-            or plan["old_mirror_row"]["origin"] != plan["old_origin_row"]["url"]):
+            or plan["new_origin_row"] != {**plan["old_origin_row"], "url": alternate_url}
+            or plan["old_mirror_row"]["sha256Sum"] != plan["original"]["sha256"]):
         raise ValueError("Plan contains an unrelated registry row edit")
 
 
@@ -294,7 +340,7 @@ def promote_mirror(plan):
 
 
 def finalize(plan):
-    verify_public_bytes(plan["origin_url"], plan["candidate"])
+    verify_staged_routes(plan)
     expect_mirror(plan, plan["candidate"])
     mirror_index, _ = live_json(MIRROR, REGISTRY)
     if selected(mirror_index["kotsadm"], plan["version"]) != plan["new_mirror_row"]:
@@ -328,6 +374,9 @@ def restore_mirror(plan, original):
 
 
 def restore_origin_pointer(plan):
+    if "alternate_origin" in plan:
+        original = plan["alternate_origin"]["original"]
+        verify_public_bytes(original["url"], original)
     expect_mirror(plan, plan["original"])
     mirror_data, _ = live_json(MIRROR, REGISTRY)
     if selected(mirror_data["kotsadm"], plan["version"]) != plan["old_mirror_row"]:
@@ -337,16 +386,94 @@ def restore_origin_pointer(plan):
     print("Original KOTS origin versions row restored.")
 
 
+def check_staging_rows(plan):
+    if "alternate_origin" not in plan:
+        raise ValueError("This operation only accepts the historical split-route plans")
+    mirror, _ = live_json(MIRROR, REGISTRY)
+    origin, _ = live_json(ORIGIN, VERSIONS)
+    version = plan["version"]
+    if (selected(mirror["kotsadm"], version) != plan["old_mirror_row"]
+            or selected(origin, version) != plan["old_origin_row"]):
+        raise ValueError("Live catalog rows changed before immutable staging")
+
+
+def scoped_uploads(client, plan):
+    alternate = plan["alternate_origin"]["candidate"]
+    packages = {
+        "mirror": (plan["origin_key"], plan["candidate"]),
+        "origin": (alternate["key"], alternate),
+    }
+    uploads = {}
+    for role, (key, archive) in packages.items():
+        checksum = b64encode(bytes.fromhex(archive["sha256"])).decode("ascii")
+        signed = client.generate_presigned_url(
+            "put_object", ExpiresIn=1800, HttpMethod="PUT", Params={
+                "Bucket": ORIGIN, "Key": key, "ContentType": MEDIA,
+                "ContentLength": archive["size"], "IfNoneMatch": "*",
+                "ChecksumSHA256": checksum,
+            },
+        )
+        headers = {
+            "Content-Length": str(archive["size"]),
+            "Content-Type": MEDIA,
+            "If-None-Match": "*",
+            "x-amz-checksum-sha256": checksum,
+        }
+        url = urlsplit(signed)
+        expected = {"host", *(name.lower() for name in headers)}
+        signed_headers = parse_qs(url.query).get("X-Amz-SignedHeaders", [""])[0]
+        if (url.scheme != "https" or url.netloc != f"{ORIGIN}.s3.amazonaws.com"
+                or url.path != f"/{key}" or set(signed_headers.split(";")) != expected):
+            raise RuntimeError("The generated PUT did not bind the expected object and headers")
+        uploads[role] = {"url": signed, "headers": headers, "sha256": archive["sha256"]}
+    return uploads
+
+
+def authorize_split_staging(plan, output):
+    from botocore.config import Config
+    from botocore.session import Session
+
+    check_staging_rows(plan)
+    encoded = os.environ["BACKFILL_RECIPIENT_B64"]
+    if len(encoded) > 4096:
+        raise ValueError("Recipient certificate input is too large")
+    cert = b64decode(encoded, validate=True).decode("ascii")
+    cert = ssl.DER_cert_to_PEM_cert(ssl.PEM_cert_to_DER_cert(cert.strip()))
+    with TemporaryDirectory() as tmp:
+        recipient = Path(tmp) / "recipient.pem"
+        recipient.write_text(cert)
+        subprocess.run(["openssl", "x509", "-in", str(recipient), "-noout", "-checkend", "1800"],
+                       check=True, stdout=subprocess.DEVNULL)
+        config = Config(signature_version="s3v4", s3={"addressing_style": "virtual"})
+        client = Session().create_client(
+            "s3", region_name="us-east-1", endpoint_url="https://s3.amazonaws.com", config=config,
+        )
+        body = {
+            "version": plan["version"],
+            "plan_sha256": os.environ["BACKFILL_PLAN_SHA256"],
+            "uploads": scoped_uploads(client, plan),
+        }
+        subprocess.run(
+            ["openssl", "cms", "-encrypt", "-aes256", "-binary", "-outform", "DER",
+             "-out", str(output), "-recip", str(recipient), "-keyopt", "rsa_padding_mode:oaep"],
+            input=json.dumps(body).encode("ascii"), check=True,
+        )
+    print(f"Prepared two checksum-bound immutable staging PUTs for KOTS {plan['version']}.")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for operation in ("plan", "check-plan", "stage", "promote-mirror", "finalize", "restore-mirror", "restore-origin-pointer"):
+    for operation in ("plan", "check-plan", "stage", "promote-mirror", "finalize", "restore-mirror", "restore-origin-pointer",
+                      "authorize-split-staging"):
         command = commands.add_parser(operation)
         command.add_argument("--plan", type=Path, required=True)
         if operation in ("plan", "stage"):
             command.add_argument("--candidate", type=Path, required=True)
         if operation in ("plan", "restore-mirror"):
             command.add_argument("--original", type=Path, required=True)
+        if operation == "authorize-split-staging":
+            command.add_argument("--output", type=Path, required=True)
         if operation == "plan":
             command.add_argument("--receipt", type=Path, required=True)
             command.add_argument("--test-log", type=Path, required=True)
@@ -360,8 +487,19 @@ def main():
         return
     plan = json.loads(args.plan.read_text())
     validate_plan(plan)
+    if "alternate_origin" in plan:
+        pins = Path(__file__).with_name("legacy-kurl-split-plan-sha256.json")
+        expected = json.loads(pins.read_text()).get(plan["version"])
+        if sha_file(args.plan) != expected:
+            raise ValueError("Split-route plan SHA-256 differs from the reviewed plan")
+    if "alternate_origin" in plan and args.command not in (
+        "check-plan", "finalize", "restore-origin-pointer", "authorize-split-staging",
+    ):
+        raise ValueError("Use the split-route publication workflow for these archives")
     if args.command == "check-plan":
         print(f"Checked sealed kURL plan for {plan['version']}.")
+    elif args.command == "authorize-split-staging":
+        authorize_split_staging(plan, args.output)
     elif args.command == "stage":
         stage(plan, args.candidate)
     elif args.command == "promote-mirror":
