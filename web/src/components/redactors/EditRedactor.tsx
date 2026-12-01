@@ -368,7 +368,9 @@ spec:
         </p>
         <div className="flex1 u-marginTop--30 u-border--gray">
           <AceEditor
-            ref={(el) => (aceEditor = el)}
+            ref={(el) => {
+              aceEditor = el;
+            }}
             mode="yaml"
             theme="chrome"
             className="flex1 flex"

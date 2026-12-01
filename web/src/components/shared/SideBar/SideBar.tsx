@@ -1,4 +1,5 @@
 import { Component, Fragment } from "react";
+import type { JSX } from "react";
 import classNames from "classnames";
 
 import Loader from "@src/components/shared/Loader";
