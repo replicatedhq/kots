@@ -382,7 +382,7 @@ spec:
         outcomes:
           - fail:
               when: "true"
-              message: "etcdserver database has grown too large.  See https://community.replicated.com/t/kubernetes-cluster-is-down-and-reporting-etcdserver-mvcc-database-size-exceeded/1428"
+              message: 'The etcd database has reached its size limit and etcd has raised a NOSPACE alarm, so the cluster rejects changes. To free the space, compact old revisions, defragment etcd, then clear the alarm. List the etcd pods with: kubectl -n kube-system get pods -l component=etcd. Get the current revision by running: kubectl -n kube-system exec etcd-<node name> -- etcdctl --endpoints 127.0.0.1:2379 --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key --cacert /etc/kubernetes/pki/etcd/ca.crt endpoint status -w json, and note the "revision" value. Then run the same command three more times, replacing "endpoint status -w json" with: "compact <revision>" (once), "defrag" (once for each etcd pod, changing etcd-<node name> each time), and "alarm disarm" (once).'
           - pass:
               when: "false"
               message: etcdserver database is not too large
@@ -431,7 +431,7 @@ spec:
         outcomes:
           - fail:
               when: "true"
-              message: "If you have been removing and adding nodes then, you might want ensure that you are not facing the scenario described in the community topic: https://community.replicated.com/t/1099"
+              message: 'Ceph is reporting a health warning (or is on the nautilus release used by Rook earlier than 1.4). To see the cause, run: kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph health detail. If the cluster is on Rook earlier than 1.4, which has no toolbox, run ceph health detail in deploy/rook-ceph-operator instead, and upgrade Rook.'
           - pass:
               when: "false"
               message: "You are not using a Rook versions < 1.4 and/or your Ceph status is OK"
@@ -455,8 +455,7 @@ spec:
         outcomes:
           - fail:
               when: "false"
-              message: https://replicated.app is unhealthy. License and software update checks from replicated will fail. If this is locked down environment, please check your proxy settings.
-              uri: https://kurl.sh/docs/install-with-kurl/proxy-installs
+              message: 'https://replicated.app is unhealthy. License and software update checks from Replicated will fail. If this host reaches the internet through a proxy, check that kurl.proxyAddress in the kURL installer spec points to a reachable proxy and that replicated.app is not listed in kurl.additionalNoProxyAddresses. Confirm the host can reach https://replicated.app over HTTPS.'
           - pass:
               when: "true"
               message: https://replicated.app host is healthy
