@@ -21,7 +21,7 @@
     "@babel/plugin-transform-class-properties": "^7.27.1",
     "@babel/plugin-transform-optional-chaining": "^7.27.1",
     "@babel/preset-env": "^7.28.3",
-    "@babel/preset-react": "^7.27.1",
+    "@babel/preset-react": "^8.0.1",
     "@babel/preset-typescript": "^7.27.1",
     "@eslint/js": "^9.32.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.6.3",
