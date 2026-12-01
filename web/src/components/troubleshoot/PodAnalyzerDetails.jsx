@@ -45,7 +45,7 @@ export class PodAnalyzerDetails extends Component {
       .then(async (result) => {
         const data = await result.json();
 
-        let selectedContainer = {};
+        let selectedContainer;
         let groupedPodOptions = [];
         const initContainers = data.podContainers.filter(
           (c) => c.isInitContainer

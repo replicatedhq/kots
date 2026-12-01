@@ -30,10 +30,13 @@ async function getAdminConsoleUpdateStatus({
   } catch (err) {
     if (err instanceof Error) {
       throw new Error(
-        `Error while trying to unmarshal get admin update status: ${err.message}`
+        `Error while trying to unmarshal get admin update status: ${err.message}`,
+        { cause: err }
       );
     }
-    throw new Error(`Error while trying to unmarshal get admin update status`);
+    throw new Error(`Error while trying to unmarshal get admin update status`, {
+      cause: err,
+    });
   }
 }
 

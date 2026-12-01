@@ -32,11 +32,13 @@ async function postUpdateAdminConsole({
   } catch (err) {
     if (err instanceof Error) {
       throw new Error(
-        `Error while trying to unmarshal update Admin Console response: ${err.message}`
+        `Error while trying to unmarshal update Admin Console response: ${err.message}`,
+        { cause: err }
       );
     }
     throw new Error(
-      `Error while trying to unmarshal update Admin Console response`
+      `Error while trying to unmarshal update Admin Console response`,
+      { cause: err }
     );
   }
 }

@@ -30,7 +30,8 @@ async function getPreflightResult(url: string): Promise<PreflightResponse> {
   } catch (err) {
     console.error(err);
     throw new Error(
-      "Encountered an error while unmarshalling preflight results"
+      "Encountered an error while unmarshalling preflight results",
+      { cause: err }
     );
   }
 }

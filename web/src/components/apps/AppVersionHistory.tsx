@@ -1660,8 +1660,8 @@ class AppVersionHistory extends Component<Props, State> {
   };
 
   getPreflightState = (version: Version) => {
-    let preflightsFailed = false;
-    let preflightState = "";
+    let preflightsFailed;
+    let preflightState;
     if (version?.preflightResult) {
       const preflightResult = JSON.parse(version.preflightResult);
       preflightState = getPreflightResultState(preflightResult);
@@ -1749,7 +1749,7 @@ class AppVersionHistory extends Component<Props, State> {
     }
 
     const renderVersionLabel = () => {
-      let shorten = "";
+      let shorten;
       let isTruncated = false;
       if (currentDownstreamVersion && currentDownstreamVersion?.versionLabel) {
         const { versionLabel } = currentDownstreamVersion;

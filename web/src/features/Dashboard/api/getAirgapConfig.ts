@@ -4,7 +4,7 @@ import { useSelectedApp } from "@features/App";
 export const getAirgapConfig = async (appSlug: string): Promise<number> => {
   const configUrl = `${process.env.API_ENDPOINT}/app/${appSlug}/airgap/config`;
 
-  let simultaneousUploads = 3;
+  let simultaneousUploads;
 
   const res = await fetch(configUrl, {
     method: "GET",
