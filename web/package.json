@@ -122,7 +122,7 @@
     "react": "^18.3.1",
     "react-ace": "^6.2.0",
     "react-apexcharts": "^1.7.0",
-    "react-dom": "^18.3.1",
+    "react-dom": "^19.3.1",
     "react-dropzone": "^4.2.9",
     "react-helmet": "^6.1.0",
     "react-icomoon": "^2.6.1",
