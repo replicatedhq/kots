@@ -9,7 +9,10 @@ module.exports = {
   transform: {
     '^.+\\.(js|jsx|mjs)$': 'babel-jest',
     '^.+\\.(ts|tsx)$': ['ts-jest', {
-      useESM: true
+      useESM: true,
+      // The hoisted `typescript` is the TS7 native checker without the JS
+      // compiler API; use the side-by-side TS6 build for ts-jest.
+      compiler: '@typescript/typescript6'
     }],
   },
 
@@ -31,7 +34,11 @@ module.exports = {
     '@types': '<rootDir>/src/types/index',
     '@utils': '<rootDir>/src/utilities/index',
     'handlebars': '<rootDir>/handlebars/dist/handlebars.js',
-    '@src/(.*)$': '<rootDir>/src/$1'
+    '@src/(.*)$': '<rootDir>/src/$1',
+    // The hoisted `typescript` is the TS7 native checker without the JS
+    // compiler API; ts-jest (and its transpiler) must resolve the side-by-side
+    // TS6 build instead.
+    '^typescript$': '@typescript/typescript6'
   },
 
   // Test environment options
