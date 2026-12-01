@@ -85,7 +85,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@grafana/data": "^11.6.0",
+    "@grafana/data": "^13.3.2",
     "@maji/react-prism": "^1.0.1",
     "@monaco-editor/react": "^4.7.0",
     "@mui/icons-material": "^5.16.14",
