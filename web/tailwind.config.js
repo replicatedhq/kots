@@ -4,7 +4,7 @@ const plugin = require("tailwindcss/plugin");
 const defaultTheme = require("tailwindcss/defaultTheme");
 
 module.exports = {
-  prefix: "tw-",
+  prefix: "tw",
   content: ["./src/index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     colors: {

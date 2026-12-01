@@ -120,7 +120,7 @@ export default class AppStatus extends Component<Props, State> {
             )}
             {!isEmpty(embeddedClusterState) && (
               <>
-                <span className="tw-mr-1 tw-ml-4 tw-text-sm tw-text-gray-500">
+                <span className="tw:mr-1 tw:ml-4 tw:text-sm tw:text-gray-500">
                   Cluster State:
                 </span>
                 <span

@@ -777,15 +777,15 @@ class AppConfig extends Component<Props, State> {
     });
 
     return (
-      <div className=" u-overflow--auto tw-font-sans tw-max-w-[1024px] tw-mx-auto">
+      <div className=" u-overflow--auto tw:font-sans tw:max-w-[1024px] tw:mx-auto">
         <KotsPageTitle pageName="Config" showAppSlug />
-        <div className="tw-mt-8 tw-shadow-[0_1px_0_#c4c8ca]">
-          <p className="tls-header tw-pb-8 tw-font-bold u-textColor--primary">
+        <div className="tw:mt-8 tw:shadow-[0_1px_0_#c4c8ca]">
+          <p className="tls-header tw:pb-8 tw:font-bold u-textColor--primary">
             Configure {app.name}
           </p>
         </div>
-        <div className="flex flex1 tw-mb-10 tw-mt-8 tw-flex tw-flex-col tw-gap-4 card-bg">
-          <div className="tw-flex tw-justify-center" style={{ gap: "20px" }}>
+        <div className="flex flex1 tw:mb-10 tw:mt-8 tw:flex tw:flex-col tw:gap-4 card-bg">
+          <div className="tw:flex tw:justify-center" style={{ gap: "20px" }}>
             {/*If this is the initial installation of an app on embedded cluster,*/}
             {/*do not show the config sidebar as the installation wizard already has one.*/}
             {!(
@@ -869,7 +869,7 @@ class AppConfig extends Component<Props, State> {
               )}
             <div
               data-testid="config-area"
-              className="ConfigArea--wrapper !tw-pt-0"
+              className="ConfigArea--wrapper !tw:pt-0"
             >
               <ConfigInfo
                 app={app}
@@ -890,21 +890,21 @@ class AppConfig extends Component<Props, State> {
                     readonly={this.isConfigReadOnly(app)}
                   />
                 </div>
-                <div className="flex tw-items-center tw-w-full">
+                <div className="flex tw:items-center tw:w-full">
                   {savingConfig && (
                     <div className="u-paddingBottom--30">
                       <Loader size="30" />
                     </div>
                   )}
                   {!savingConfig && (
-                    <div className="ConfigError--wrapper tw-flex tw-items-center tw-justify-between !tw-w-full">
+                    <div className="ConfigError--wrapper tw:flex tw:items-center tw:justify-between !tw:w-full">
                       {(showConfigError || this.state.showValidationError) && (
-                        <span className="u-textColor--error tw-mb-2 tw-text-xs">
+                        <span className="u-textColor--error tw:mb-2 tw:text-xs">
                           {configErrorMessage || validationErrorMessage}
                         </span>
                       )}
                       <button
-                        className="btn primary blue tw-ml-auto"
+                        className="btn primary blue tw:ml-auto"
                         disabled={
                           showValidationError ||
                           (!changed && !fromLicenseFlow) ||

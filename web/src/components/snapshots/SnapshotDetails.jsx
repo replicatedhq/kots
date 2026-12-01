@@ -699,12 +699,12 @@ class SnapshotDetails extends Component {
 
     return (
       <div className="card-bg" data-testid="snapshot-details-modal">
-        <div className="tw-flex tw-flex-col justifyContent--spaceBetween u-paddingBottom--15">
+        <div className="tw:flex tw:flex-col justifyContent--spaceBetween u-paddingBottom--15">
           <div className="u-lineHeight--normal">
             <p className="u-fontSize--larger u-fontWeight--bold u-textColor--primary u-marginBottom--5">
               {snapshotName}
             </p>
-            <div className="tw-flex tw-items-center tw-gap-4">
+            <div className="tw:flex tw:items-center tw:gap-4">
               <p className="u-fontSize--normal u-fontWeight--normal u-textColor--bodyCopy">
                 Total size:{" "}
                 <span
@@ -720,7 +720,7 @@ class SnapshotDetails extends Component {
               >
                 Status:{" "}
                 <span
-                  className={`tw-mb-4 status-indicator ${backup?.status?.toLowerCase()} u-marginLeft--5`}
+                  className={`tw:mb-4 status-indicator ${backup?.status?.toLowerCase()} u-marginLeft--5`}
                 ></span>
                 {Utilities.snapshotStatusToDisplayName(backup?.status)}
               </p>
@@ -731,7 +731,7 @@ class SnapshotDetails extends Component {
             backupDetails?.map((snapshotDetail) => {
               const isActive = activeIds.includes(snapshotDetail.name);
               return (
-                <div key={snapshotDetail.name} className=" tw-bg-white tw-mt-4">
+                <div key={snapshotDetail.name} className=" tw:bg-white tw:mt-4">
                   {showAllVolumes && (
                     <ShowAllModal
                       displayShowAllModal={showAllVolumes}
@@ -782,15 +782,15 @@ class SnapshotDetails extends Component {
                       name="Errors"
                     />
                   )}
-                  <div className="tw-w-full">
-                    <div className="tw-overflow-hidden tw-bg-white">
+                  <div className="tw:w-full">
+                    <div className="tw:overflow-hidden tw:bg-white">
                       <button
                         onClick={() => toggleAccordion(snapshotDetail.name)}
-                        className="tw-rounded-lg tw-border-0 tw-w-full tw-px-4 tw-py-3 tw-flex tw-items-center tw-justify-between hover:tw-bg-slate-50 tw-bg-white"
+                        className="tw:rounded-lg tw:border-0 tw:w-full tw:px-4 tw:py-3 tw:flex tw:items-center tw:justify-between tw:hover:bg-slate-50 tw:bg-white"
                         data-testid={`snapshot-type-${snapshotDetail?.type}`}
                       >
-                        <div className="tw-flex tw-items-center">
-                          <span className="tw-text-lg tw-font-semibold">
+                        <div className="tw:flex tw:items-center">
+                          <span className="tw:text-lg tw:font-semibold">
                             {snapshotDetail?.type === "app"
                               ? "Application"
                               : "Infrastructure"}
@@ -798,7 +798,7 @@ class SnapshotDetails extends Component {
 
                           {snapshotDetail.status !== "Completed" ? (
                             <span
-                              className={`status-indicator ${snapshotDetail?.status?.toLowerCase()} tw-mx-2 tw-mb-4`}
+                              className={`status-indicator ${snapshotDetail?.status?.toLowerCase()} tw:mx-2 tw:mb-4`}
                             ></span>
                           ) : null}
                         </div>
@@ -814,32 +814,32 @@ class SnapshotDetails extends Component {
                       </button>
 
                       <div
-                        className={`tw-transition-all tw-duration-200 tw-ease-in-out ${
+                        className={`tw:transition-all tw:duration-200 tw:ease-in-out ${
                           isActive
-                            ? "tw-max-h-[2000px] tw-opacity-100 tw-p-4"
-                            : "tw-max-h-0 tw-opacity-0"
-                        } tw-overflow-hidden`}
+                            ? "tw:max-h-[2000px] tw:opacity-100 tw:p-4"
+                            : "tw:max-h-0 tw:opacity-0"
+                        } tw:overflow-hidden`}
                         data-testid={`snapshot-type-${snapshotDetail?.type}-content`}
                       >
                         <div>
-                          <div className="tw-flex tw-items-center tw-gap-4 tw-mb-2">
-                            <p className="tw-text-sm u-fontWeight--normal u-textColor--bodyCopy">
+                          <div className="tw:flex tw:items-center tw:gap-4 tw:mb-2">
+                            <p className="tw:text-sm u-fontWeight--normal u-textColor--bodyCopy">
                               Size:{" "}
                               <span className="u-fontWeight--bold u-textColor--accent">
                                 {snapshotDetail?.volumeSizeHuman}
                               </span>
                             </p>
-                            <p className="tw-text-sm tw-flex tw-items-center">
+                            <p className="tw:text-sm tw:flex tw:items-center">
                               Status:{" "}
                               <span
-                                className={`tw-mb-4 status-indicator ${snapshotDetail?.status?.toLowerCase()} u-marginLeft--5`}
+                                className={`tw:mb-4 status-indicator ${snapshotDetail?.status?.toLowerCase()} u-marginLeft--5`}
                               ></span>
                               {Utilities.snapshotStatusToDisplayName(
                                 snapshotDetail?.status
                               )}
                             </p>
                           </div>
-                          <div className="u-fontSize--small tw-text-right">
+                          <div className="u-fontSize--small tw:text-right">
                             {snapshotDetail?.status !== "InProgress" && (
                               <span
                                 className="link"
@@ -1160,7 +1160,7 @@ class SnapshotDetails extends Component {
 
     return (
       <div className="container flex-column u-overflow--auto u-paddingTop--30 u-paddingBottom--20">
-        <div className="flex tw-items-center tw-justify-between u-marginBottom--30">
+        <div className="flex tw:items-center tw:justify-between u-marginBottom--30">
           <p className=" u-fontSize--small u-textColor--accent u-fontWeight--medium">
             <span
               className="link"
