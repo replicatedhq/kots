@@ -2,7 +2,6 @@ import { useSelectedApp } from "@features/App";
 import { Version } from "@types";
 import { Link } from "react-router-dom";
 import Icon from "@components/Icon";
-import ReactTooltip from "react-tooltip";
 
 const EditConfigIcon = ({
   version,
@@ -34,10 +33,9 @@ const EditConfigIcon = ({
 
   return (
     <div className="u-marginLeft--10">
-      <Link to={url} data-tip="Edit config">
+      <Link to={url} data-tooltip-content="Edit config">
         <Icon icon="edit-config" size={22} />
       </Link>
-      <ReactTooltip effect="solid" className="replicated-tooltip" />
     </div>
   );
 };

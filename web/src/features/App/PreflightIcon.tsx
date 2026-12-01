@@ -44,7 +44,7 @@ const PreflightIcon = ({
       <Link
         to={`/app/${app?.slug}/downstreams/${app?.downstream?.cluster?.slug}/version-history/preflight/${version?.sequence}`}
         className={`tw-relative ${className}`}
-        data-tip="View preflight checks"
+        data-tooltip-content="View preflight checks"
       >
         <Icon icon="preflight-checks" size={22} className="clickable" />
         {preflightState?.preflightsFailed ||

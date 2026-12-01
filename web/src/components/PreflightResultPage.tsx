@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { KotsPageTitle } from "@components/Head";
 import { useParams, useLocation } from "react-router-dom";
 import Modal from "react-modal";
-import ReactTooltip from "react-tooltip";
+import { Tooltip } from "react-tooltip";
 
 import PreflightRenderer from "./PreflightRenderer";
 import PreflightResultErrors from "./PreflightResultErrors";
@@ -237,19 +237,17 @@ function PreflightResultPage(props: Props) {
                       }
                     >
                       <span
-                        data-tip-disable={
-                          !preflightCheck?.showDeploymentBlocked
+                        data-tooltip-content={
+                          preflightCheck?.showDeploymentBlocked
+                            ? "Deployment is disabled as a strict analyzer in this version's preflight checks has failed or has not been run"
+                            : undefined
                         }
-                        data-tip="Deployment is disabled as a strict analyzer in this version's preflight checks has failed or has not been run"
-                        data-for="disable-deployment-tooltip"
+                        data-tooltip-id="disable-deployment-tooltip"
                       >
                         Deploy
                       </span>
                     </button>
-                    <ReactTooltip
-                      effect="solid"
-                      id="disable-deployment-tooltip"
-                    />
+                    <Tooltip id="disable-deployment-tooltip" />
                   </>
                 )}
               </div>

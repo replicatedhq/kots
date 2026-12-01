@@ -26,7 +26,6 @@ import {
 } from "../../utilities/utilities";
 import { Repeater } from "../../utilities/repeater";
 import { AirgapUploader } from "../../utilities/airgapUploader";
-import ReactTooltip from "react-tooltip";
 import Pager from "../shared/Pager";
 import { KotsPageTitle } from "@components/Head";
 
@@ -1773,9 +1772,8 @@ class AppVersionHistory extends Component<Props, State> {
               <Icon
                 icon="info"
                 size={16}
-                data-tip={currentDownstreamVersion?.versionLabel || ""}
+                data-tooltip-content={currentDownstreamVersion?.versionLabel || ""}
               />
-              <ReactTooltip effect="solid" className="replicated-tooltip" />
             </>
           )}
         </div>
@@ -1868,15 +1866,11 @@ class AppVersionHistory extends Component<Props, State> {
                                         currentDownstreamVersion?.releaseNotes
                                       )
                                     }
-                                    data-tip="View release notes"
+                                    data-tooltip-content="View release notes"
                                     color={""}
                                     style={{}}
                                     disableFill={false}
                                     removeInlineStyle={false}
-                                  />
-                                  <ReactTooltip
-                                    effect="solid"
-                                    className="replicated-tooltip"
                                   />
                                 </div>
                               )}
@@ -1890,7 +1884,7 @@ class AppVersionHistory extends Component<Props, State> {
                                           "failed"
                                       )
                                     }
-                                    data-tip="View deploy logs"
+                                    data-tooltip-content="View deploy logs"
                                     data-testid="current-deploy-logs-icon"
                                   >
                                     <Icon
@@ -1903,10 +1897,6 @@ class AppVersionHistory extends Component<Props, State> {
                                       removeInlineStyle={false}
                                     />
                                   </span>
-                                  <ReactTooltip
-                                    effect="solid"
-                                    className="replicated-tooltip"
-                                  />
                                 </div>
                               ) : null}
                               <PreflightIcon
@@ -1921,7 +1911,7 @@ class AppVersionHistory extends Component<Props, State> {
                                 <div>
                                   <Link
                                     to={`/app/${app?.slug}/config/${app?.downstream?.currentVersion?.parentSequence}`}
-                                    data-tip="Edit config"
+                                    data-tooltip-content="Edit config"
                                   >
                                     <Icon
                                       icon="edit-config"
@@ -1933,10 +1923,6 @@ class AppVersionHistory extends Component<Props, State> {
                                       removeInlineStyle={false}
                                     />
                                   </Link>
-                                  <ReactTooltip
-                                    effect="solid"
-                                    className="replicated-tooltip"
-                                  />
                                 </div>
                               )}
                             </div>

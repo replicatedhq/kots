@@ -6,7 +6,7 @@ import sortBy from "lodash/sortBy";
 import find from "lodash/find";
 import has from "lodash/has";
 import queryString from "query-string";
-import ReactTooltip from "react-tooltip";
+import { Tooltip } from "react-tooltip";
 import Loader from "../shared/Loader";
 import FileTree from "../shared/FileTree";
 
@@ -348,8 +348,7 @@ class AnalyzerFileTree extends Component {
                       icon="info-circle-outline"
                       size={16}
                       className="gray-color u-marginLeft--10"
-                      data-tip
-                      data-for="current-redator-filename"
+                      data-tooltip-id="current-redator-filename"
                     />
                   </div>
                   <div
@@ -440,20 +439,18 @@ class AnalyzerFileTree extends Component {
                   }}
                 />
               )}
-              <ReactTooltip
+              <Tooltip
                 id="current-redator-filename"
-                type="light"
-                effect="solid"
-                borderColor="#C4C4C4"
-                textColor="#4A4A4A"
-                border={true}
+                variant="light"
+                border="solid 1px #C4C4C4"
+                style={{ color: "#4A4A4A" }}
                 className="u-textColor--secondary"
               >
                 Viewing redactions from{" "}
                 <span className="u-fontWeight--bold">
                   {this.state.redactorFileName}
                 </span>
-              </ReactTooltip>
+              </Tooltip>
             </div>
           </div>
         )}

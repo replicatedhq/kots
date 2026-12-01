@@ -2,6 +2,7 @@ import React, { createContext, useEffect, useReducer, useState } from "react";
 import { createBrowserHistory } from "history";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import { Tooltip } from "react-tooltip";
 import Modal from "react-modal";
 import find from "lodash/find";
 import ConnectionTerminated from "./ConnectionTerminated";
@@ -1178,6 +1179,11 @@ const Root = () => {
             </div>
           </div>
           <div className="flex-auto Footer-wrapper u-width--full">
+<Tooltip
+              id="replicated-tooltip"
+              anchorSelect="[data-tooltip-content]:not([data-tooltip-id])"
+              className="replicated-tooltip"
+            />
             <Footer appsList={state.appsList} />
           </div>
         </ToastProvider>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import find from "lodash/find";
 import classNames from "classnames";
-import ReactTooltip from "react-tooltip";
+import { Tooltip } from "react-tooltip";
 
 import Loader from "../../components/shared/Loader";
 
@@ -145,11 +145,10 @@ function AppVersionHistoryRow(props: Props) {
           icon="release-notes"
           size={24}
           onClick={() => props.showReleaseNotes(version?.releaseNotes)}
-          data-tip="View release notes"
+          data-tooltip-content="View release notes"
           className="u-marginRight--10 clickable"
           data-testid="release-notes-icon"
         />
-        <ReactTooltip effect="solid" className="replicated-tooltip" />
       </div>
     );
   };
@@ -287,7 +286,6 @@ function AppVersionHistoryRow(props: Props) {
                     className={"tw-mr-2"}
                     newPreflightResults={newPreflightResults}
                   />
-                  <ReactTooltip effect="solid" className="replicated-tooltip" />
                 </>
               ) : null}
             </>
@@ -320,7 +318,6 @@ function AppVersionHistoryRow(props: Props) {
                   className={"tw-mr-2"}
                   newPreflightResults={newPreflightResults}
                 />
-                <ReactTooltip effect="solid" className="replicated-tooltip" />
               </>
             ) : null}
           </div>
@@ -361,19 +358,17 @@ function AppVersionHistoryRow(props: Props) {
                 className={"tw-mr-2"}
                 newPreflightResults={newPreflightResults}
               />
-              <ReactTooltip effect="solid" className="replicated-tooltip" />
             </>
           ) : null}
         </div>
         {version.hasConfig && (
           <div className="flex alignItems--center">
-            <Link to={configScreenURL} data-tip={configTooltip}>
+            <Link to={configScreenURL} data-tooltip-content={configTooltip}>
               <Icon
                 icon={isConfigReadOnly ? "view-config" : "edit-config"}
                 size={22}
               />
             </Link>
-            <ReactTooltip effect="solid" className="replicated-tooltip" />
           </div>
         )}
         {showDeployLogs ? (
@@ -382,11 +377,10 @@ function AppVersionHistoryRow(props: Props) {
               onClick={() =>
                 props.handleViewLogs(version, version?.status === "failed")
               }
-              data-tip="View deploy logs"
+              data-tooltip-content="View deploy logs"
             >
               <Icon icon="view-logs" size={22} className="clickable" />
             </span>
-            <ReactTooltip effect="solid" className="replicated-tooltip" />
           </div>
         ) : null}
         {showActions && (
@@ -414,14 +408,17 @@ function AppVersionHistoryRow(props: Props) {
             >
               <span
                 key={version.nonDeployableCause}
-                data-tip-disable={!isActionButtonDisabled(version)}
-                data-tip={version.nonDeployableCause}
-                data-for="disable-deployment-tooltip"
+                data-tooltip-content={
+                  isActionButtonDisabled(version)
+                    ? version.nonDeployableCause
+                    : undefined
+                }
+                data-tooltip-id="disable-deployment-tooltip"
               >
                 {deployButtonStatus(version)}
               </span>
             </button>
-            <ReactTooltip effect="solid" id="disable-deployment-tooltip" />
+            <Tooltip id="disable-deployment-tooltip" />
           </div>
         )}
       </div>
@@ -449,7 +446,7 @@ function AppVersionHistoryRow(props: Props) {
           <div>
             <span
               className="status-tag success flex-auto u-cursor--default"
-              data-tip={
+              data-tooltip-content={
                 version.deployedAt
                   ? `${"Deployed"} ${Utilities.dateFormat(
                       version.deployedAt,
@@ -460,7 +457,6 @@ function AppVersionHistoryRow(props: Props) {
             >
               Currently {version.status.replace("_", " ")} version
             </span>
-            <ReactTooltip effect="solid" className="replicated-tooltip" />
             {version.preflightSkipped && (
               <p
                 style={{ maxWidth: "200px" }}
@@ -519,7 +515,7 @@ function AppVersionHistoryRow(props: Props) {
           <div>
             <span
               className="status-tag unknown flex-auto u-cursor--default"
-              data-tip={
+              data-tooltip-content={
                 version.deployedAt
                   ? `Deployed ${Utilities.dateFormat(
                       version.deployedAt,
@@ -530,7 +526,6 @@ function AppVersionHistoryRow(props: Props) {
             >
               Previously deployed
             </span>
-            <ReactTooltip effect="solid" className="replicated-tooltip" />
           </div>
         );
       } else if (version.status === "pending") {
