@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { KotsPageTitle } from "@components/Head";
-import AceEditor, { Marker } from "react-ace";
+import AceEditor, { IMarker } from "react-ace";
 import "brace/mode/text";
 import "brace/mode/yaml";
 import "brace/theme/chrome";
@@ -14,7 +14,7 @@ import { useSelectedApp } from "@features/App";
 import { Editor } from "brace";
 
 type State = {
-  activeMarkers?: Marker[];
+  activeMarkers?: IMarker[];
   createConfirm: boolean;
   createErrMsg: string;
   creatingRedactor: boolean;
@@ -378,7 +378,6 @@ spec:
             markers={state.activeMarkers}
             editorProps={{
               $blockScrolling: Infinity,
-              // @ts-expect-error
               useSoftTabs: true,
               tabSize: 2,
             }}
