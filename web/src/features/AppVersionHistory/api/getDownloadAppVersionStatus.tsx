@@ -47,19 +47,23 @@ function useAdminConsoleUpdateStatus({
   slug: string;
 }) {
   return useQuery({
-    queryFn: () =>
-      getAdminConsoleUpdateStatus({
-        sequence,
-        slug,
-      }),
-    // TODO: add refetch interval
-    onError: (err: Error) => {
-      console.log(err);
-      throw new Error(
-        err.message ||
-          "Error while trying to get Admin Console update status. Please try again."
-      );
+    queryKey: ["getDownloadAppVersionStatus", sequence, slug],
+    queryFn: async () => {
+      try {
+        return await getAdminConsoleUpdateStatus({
+          sequence,
+          slug,
+        });
+      } catch (err) {
+        console.log(err);
+        const message = err instanceof Error ? err.message : undefined;
+        throw new Error(
+          message ||
+            "Error while trying to get Admin Console update status. Please try again."
+        );
+      }
     },
+    // TODO: add refetch interval
   });
 }
 

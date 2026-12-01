@@ -104,26 +104,33 @@ export function usePreflightResults({
   const [refetchCount, setRefetchCount] = useState(0);
 
   return useQuery({
-    queryFn: () => {
+    queryKey,
+    queryFn: async () => {
       setRefetchCount(refetchCount + 1);
 
-      return getPreflightResult(url);
+      try {
+        return await getPreflightResult(url);
+      } catch (err) {
+        console.log(err);
+
+        setRefetchCount(0);
+
+        throw err;
+      }
     },
-    queryKey,
     enabled,
-    onError: (err: Error) => {
-      console.log(err);
+    refetchInterval: (query) => {
+      const response = query.state.data;
 
-      setRefetchCount(0);
-    },
-    refetchInterval: (preflightCheck: PreflightCheck | undefined) => {
-      if (!preflightCheck) return null;
+      if (!response) return null;
 
-      const refetchInterval = preflightCheck.pollForUpdates ? 1000 : false;
+      if (!shouldPollPreflightResults(response)) {
+        setRefetchCount(0);
 
-      if (!refetchInterval) setRefetchCount(0);
+        return false;
+      }
 
-      return refetchInterval;
+      return 1000;
     },
     select: (response: PreflightResponse) =>
       flattenPreflightResponse({ response, refetchCount }),

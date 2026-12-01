@@ -24,10 +24,17 @@ export const useSnapshotSettings = (
   onError: (error: Error) => void
 ) => {
   return useQuery({
-    queryFn: () => getSnapshotSettings(),
     queryKey: ["getSnapshotSettings"],
-    onSuccess,
-    onError,
+    queryFn: async () => {
+      try {
+        const snapshotSettings = await getSnapshotSettings();
+        onSuccess(snapshotSettings);
+        return snapshotSettings;
+      } catch (err) {
+        onError(err as Error);
+        throw err;
+      }
+    },
   });
 };
 

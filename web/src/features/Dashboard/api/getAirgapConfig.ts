@@ -28,11 +28,20 @@ export const useAirgapConfig = (
 ) => {
   const selectedApp = useSelectedApp();
   return useQuery({
-    queryFn: () => getAirgapConfig(selectedApp?.slug || ""),
     queryKey: ["getAirgapConfig"],
-    onError: (err: Error) => console.log(err),
+    queryFn: async () => {
+      try {
+        const simultaneousUploads = await getAirgapConfig(
+          selectedApp?.slug || ""
+        );
+        onSuccess(simultaneousUploads);
+        return simultaneousUploads;
+      } catch (err) {
+        console.log(err);
+        throw err;
+      }
+    },
     enabled: false,
-    onSuccess,
   });
 };
 

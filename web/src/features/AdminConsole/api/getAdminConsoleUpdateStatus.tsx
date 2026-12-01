@@ -39,18 +39,20 @@ async function getAdminConsoleUpdateStatus({
 
 function useAdminConsoleUpdateStatus({ slug }: { slug: string }) {
   return useQuery({
-    queryFn: () =>
-      getAdminConsoleUpdateStatus({
-        slug,
-      }),
-    // TODO: add refetch interval
-    onError: (err: Error) => {
-      console.log(err);
-      throw new Error(
-        err.message ||
-          "Error while trying to get Admin Console update status. Please try again."
-      );
+    queryKey: ["getAdminConsoleUpdateStatus", slug],
+    queryFn: async () => {
+      try {
+        return await getAdminConsoleUpdateStatus({ slug });
+      } catch (err) {
+        console.log(err);
+        const message = err instanceof Error ? err.message : undefined;
+        throw new Error(
+          message ||
+            "Error while trying to get Admin Console update status. Please try again."
+        );
+      }
     },
+    // TODO: add refetch interval
   });
 }
 

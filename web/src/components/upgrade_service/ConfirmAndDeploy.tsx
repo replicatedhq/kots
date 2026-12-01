@@ -87,10 +87,11 @@ const ConfirmAndDeploy = ({
   };
 
   const { sequence = "0", slug } = useParams<keyof KotsParams>() as KotsParams;
-  const { mutate: deployKotsDownstream, isLoading } = useDeployAppVersion({
-    slug,
-    closeModal,
-  });
+  const { mutate: deployKotsDownstream, isPending: isLoading } =
+    useDeployAppVersion({
+      slug,
+      closeModal,
+    });
 
   const { data: preflightCheck, error: getPreflightResultsError } =
     useGetPrelightResults({ sequence, slug });

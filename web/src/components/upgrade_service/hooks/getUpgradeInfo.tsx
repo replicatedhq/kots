@@ -48,12 +48,16 @@ function useGetUpgradeInfo({
   retry = DEFAULT_RETRY,
 }: UpgradeInfoParams) {
   return useQuery({
-    queryFn: () => getUpgradeInfo({ slug, api }),
+    queryFn: async () => {
+      try {
+        return await getUpgradeInfo({ slug, api });
+      } catch (err) {
+        console.log(err);
+        throw err;
+      }
+    },
     queryKey: ["upgrade-info", slug],
     retry,
-    onError: (err: Error) => {
-      console.log(err);
-    },
   });
 }
 

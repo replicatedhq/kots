@@ -19,7 +19,9 @@ async function getMetadata({
 }
 
 function useMetadata({ _getMetadata = getMetadata } = {}) {
-  return useQuery(["metadata"], () => _getMetadata(), {
+  return useQuery({
+    queryKey: ["metadata"],
+    queryFn: () => _getMetadata(),
     staleTime: Infinity,
   });
 }

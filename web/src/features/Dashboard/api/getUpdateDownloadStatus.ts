@@ -36,12 +36,21 @@ export const useUpdateDownloadStatus = (
   const selectedApp = useSelectedApp();
 
   return useQuery({
-    queryFn: () => getUpdateDownloadStatus(selectedApp?.slug || ""),
     queryKey: ["getUpdateStatus"],
-    onSuccess,
-    onError,
-    refetchInterval: (data) =>
-      data?.status !== "running" && !isBundleUploading ? false : 1000,
+    queryFn: async () => {
+      try {
+        const status = await getUpdateDownloadStatus(selectedApp?.slug || "");
+        onSuccess(status);
+        return status;
+      } catch (err) {
+        onError(err as Error);
+        throw err;
+      }
+    },
+    refetchInterval: (query) =>
+      query.state.data?.status !== "running" && !isBundleUploading
+        ? false
+        : 1000,
   });
 };
 

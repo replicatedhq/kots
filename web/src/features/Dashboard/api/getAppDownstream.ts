@@ -30,12 +30,19 @@ export const useAppDownstream = (
 ) => {
   const selectedApp = useSelectedApp();
   return useQuery({
-    queryFn: () => getAppDownstream(selectedApp?.slug || ""),
     queryKey: ["getAppDownstream"],
-    onError,
-    onSuccess,
-    refetchInterval: (downstream) =>
-      downstream && !isAwaitingResults(downstream?.pendingVersions)
+    queryFn: async () => {
+      try {
+        const downstream = await getAppDownstream(selectedApp?.slug || "");
+        onSuccess(downstream as Downstream);
+        return downstream;
+      } catch (err) {
+        onError(err as Error);
+        throw err;
+      }
+    },
+    refetchInterval: (query) =>
+      query.state.data && !isAwaitingResults(query.state.data?.pendingVersions)
         ? false
         : 2000,
   });
