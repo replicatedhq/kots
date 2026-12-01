@@ -277,15 +277,8 @@ export type VersionStatus =
   | "waiting"
   | "unknown";
 
-export type LicenseFile = {
-  preview: string;
-  lastModified: number;
-  lastModifiedDate: Date;
-  name: string;
-  size: number;
-  type: string;
-  webkitRelativePath: string;
-};
+// Since react-dropzone v20, dropped files are plain File objects.
+export type LicenseFile = File;
 
 export type Series = {
   data: { timestamp: number; value: number }[];

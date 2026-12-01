@@ -382,25 +382,33 @@ const GenerateSupportBundleModal = ({
               </p>
             )}
             <Dropzone
-              className="Dropzone-wrapper"
-              accept="application/gzip, .gz"
+              accept={{ "application/gzip": [".gz"] }}
               onDropAccepted={onDrop}
               multiple={false}
-              data-testid="dropzone-support-bundle-file"
             >
-              {!hasFile && (
-                <div className="u-textAlign--center">
-                  <Icon
-                    icon="yaml-icon"
-                    size={40}
-                    className="u-marginBottom--10 gray-color"
-                  />
-                  <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
-                    Drag your bundle here or{" "}
-                    <span className="u-linkColor u-fontWeight--medium u-textDecoration--underlineOnHover">
-                      choose a file to upload
-                    </span>
-                  </p>
+              {({ getRootProps, getInputProps }) => (
+                <div
+                  {...getRootProps({
+                    className: "Dropzone-wrapper",
+                    "data-testid": "dropzone-support-bundle-file",
+                  })}
+                >
+                  <input {...getInputProps()} />
+                  {!hasFile && (
+                    <div className="u-textAlign--center">
+                      <Icon
+                        icon="yaml-icon"
+                        size={40}
+                        className="u-marginBottom--10 gray-color"
+                      />
+                      <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
+                        Drag your bundle here or{" "}
+                        <span className="u-linkColor u-fontWeight--medium u-textDecoration--underlineOnHover">
+                          choose a file to upload
+                        </span>
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </Dropzone>

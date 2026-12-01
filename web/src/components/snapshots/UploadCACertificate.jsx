@@ -47,28 +47,38 @@ const UploadCACertificate = ({ certificate, handleSetCACert }) => {
       )}
       {isEmpty(certificate.name) && (
         <Dropzone
-          className="Dropzone-wrapper u-marginBottom--30"
-          accept={[".pem", ".cer", ".crt", ".ca", ".key"]}
+          accept={{
+            "application/x-x509-ca-cert": [".pem", ".cer", ".crt", ".ca", ".key"],
+          }}
           onDropAccepted={handleDrop}
           multiple={false}
         >
-          <div className="cert-dropzone-wrapper">
-            <div className="icon cert-file-icon" />
-            <div>
-              <p className="u-fontSize--normal u-textColor--secondary u-lineHeight--normal">
-                Drag your cert here or
-                <span
-                  className="link u-textDecoration--underlineOnHover"
-                  style={{ paddingLeft: "4px" }}
-                >
-                  choose a file
-                </span>
-              </p>
-              <p className="u-fontSize--small u-textColor--info u-lineHeight--normal">
-                Supported file types are .pem, .cer, .crt, .ca, and .key
-              </p>
+          {({ getRootProps, getInputProps }) => (
+            <div
+              {...getRootProps({
+                className: "Dropzone-wrapper u-marginBottom--30",
+              })}
+            >
+              <input {...getInputProps()} />
+              <div className="cert-dropzone-wrapper">
+                <div className="icon cert-file-icon" />
+                <div>
+                  <p className="u-fontSize--normal u-textColor--secondary u-lineHeight--normal">
+                    Drag your cert here or
+                    <span
+                      className="link u-textDecoration--underlineOnHover"
+                      style={{ paddingLeft: "4px" }}
+                    >
+                      choose a file
+                    </span>
+                  </p>
+                  <p className="u-fontSize--small u-textColor--info u-lineHeight--normal">
+                    Supported file types are .pem, .cer, .crt, .ca, and .key
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </Dropzone>
       )}
     </>

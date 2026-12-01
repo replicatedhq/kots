@@ -201,18 +201,26 @@ const DashboardLicenseCard = (props: Props) => {
         </div>
         {app?.isAirgap ? (
           <Dropzone
-            className="Dropzone-wrapper flex alignItems--center"
-            accept={["application/x-yaml", ".yaml", ".yml"]}
+            accept={{ "application/x-yaml": [".yaml", ".yml"] }}
             onDropAccepted={onDrop}
             multiple={false}
           >
-            <span className="icon clickable dashboard-card-upload-version-icon u-marginRight--5" />
-            <span
-              className="link u-fontSize--small"
-              onClick={() => syncLicense("")}
-            >
-              Upload license
-            </span>
+            {({ getRootProps, getInputProps }) => (
+              <div
+                {...getRootProps({
+                  className: "Dropzone-wrapper flex alignItems--center",
+                })}
+              >
+                <input {...getInputProps()} />
+                <span className="icon clickable dashboard-card-upload-version-icon u-marginRight--5" />
+                <span
+                  className="link u-fontSize--small"
+                  onClick={() => syncLicense("")}
+                >
+                  Upload license
+                </span>
+              </div>
+            )}
           </Dropzone>
         ) : syncingLicense ? (
           <div className="flex alignItems--center">
