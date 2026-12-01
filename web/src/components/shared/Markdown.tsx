@@ -27,7 +27,7 @@ const Markdown: React.FC<MarkdownProps> = ({ children, options = {} }) => {
       if (hrefIndex >= 0) {
         const href = token.attrGet('href');
         // Only add target="_blank" for external links
-        if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
+        if (href && typeof href === "string" && (href.startsWith("http://") || href.startsWith("https://"))) {
           token.attrSet('target', linkTarget);
           token.attrSet('rel', 'noopener noreferrer');
         }
