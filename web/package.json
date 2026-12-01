@@ -17,7 +17,7 @@
     "start": "VENDOR_WEB_ENV=dev webpack-dev-server --env dev"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.6",
+    "@babel/core": "^8.1.4",
     "@babel/plugin-transform-class-properties": "^7.27.1",
     "@babel/plugin-transform-optional-chaining": "^7.27.1",
     "@babel/preset-env": "^7.28.3",
