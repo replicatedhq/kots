@@ -18,7 +18,7 @@ module.exports = {
 
   // Transform ignore patterns for ES modules
   transformIgnorePatterns: [
-    'node_modules/(?!(query-string|intersection-observer|@tanstack|msw|@mswjs|@open-draft|decode-uri-component|filter-obj|split-on-first|until-async|rettime|outvariant|strict-event-emitter|headers-polyfill|is-node-process)/)'
+    'node_modules/(?!(query-string|intersection-observer|@tanstack|msw|@mswjs|@msw|@open-draft|cookie|decode-uri-component|filter-obj|split-on-first|until-async|rettime|outvariant|strict-event-emitter|headers-polyfill|is-node-process)/)'
   ],
 
   // Module name mapping for imports

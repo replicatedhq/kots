@@ -6,7 +6,9 @@ module.exports = {
   ],
   plugins: [
     ["@babel/plugin-transform-class-properties", { loose: true }],
+    ["@babel/plugin-transform-class-static-block", { loose: true }],
     ["@babel/plugin-transform-optional-chaining", { loose: true }],
     ["@babel/plugin-transform-private-methods", { loose: true }],
+    "babel-plugin-transform-import-meta",
   ],
 };

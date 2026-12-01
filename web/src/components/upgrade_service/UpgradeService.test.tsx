@@ -32,6 +32,11 @@ describe("UpgradeService", () => {
     // Override the API url used by the query
     beforeAll(() => {
       process.env.API_ENDPOINT = api;
+      // msw v3 resolves handlers at the network I/O layer; restore the real
+      // fetch saved by jest-setup so interception works (the global jest mock
+      // returns canned responses without I/O, so no handler ever fires).
+      // @ts-ignore
+      global.fetch = globalThis.__realFetch;
       server.listen();
     });
 
