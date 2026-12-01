@@ -8179,10 +8179,10 @@ react-ace@^6.2.0:
     lodash.isequal "^4.5.0"
     prop-types "^15.7.2"
 
-react-apexcharts@^1.7.0:
-  version "1.9.0"
-  resolved "https://registry.yarnpkg.com/react-apexcharts/-/react-apexcharts-1.9.0.tgz#507350f4e17b64b8a1e35a4de485411456cd4676"
-  integrity sha512-DDBzQFuKdwyCEZnji1yIcjlnV8hRr4VDabS5Y3iuem/WcTq6n4VbjWPzbPm3aOwW4I+rf/gA3zWqhws4z9CwLw==
+react-apexcharts@^2.2.1:
+  version "2.2.1"
+  resolved "https://registry.yarnpkg.com/react-apexcharts/-/react-apexcharts-2.2.1.tgz#a1806fa095afe0f4c898b9c5d4ac0b6729f636f3"
+  integrity sha512-cRx+RpRk6WG0SZelOvqDOqbJOWoUSHWAreAkgpNJwsG9axV+uEtTh8zOATW2uK0IjfmFZA8KenSIipslbras4g==
   dependencies:
     prop-types "^15.8.1"
 
