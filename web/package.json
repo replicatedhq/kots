@@ -168,7 +168,7 @@
     "uuid": "^11.1.1",
     "linkify-it": "^5.0.2",
     "postcss": "^8.5.18",
-    "ws": "^8.21.0",
+    "ws": "^8.23.1",
     "immutable": "^5.1.8",
     "fast-uri": "^3.1.5",
     "brace-expansion": "^1.1.18",
