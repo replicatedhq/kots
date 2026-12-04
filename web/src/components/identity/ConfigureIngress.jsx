@@ -1,7 +1,6 @@
 import { Component } from "react";
 import { KotsPageTitle } from "@components/Head";
 import Dropzone from "react-dropzone";
-import isEmpty from "lodash/isEmpty";
 
 import AnnotationRow from "./AnnotationRow";
 import Icon from "../Icon";
@@ -45,7 +44,7 @@ class ConfigureIngress extends Component {
 
   render() {
     const { certFile } = this.state;
-    const hasFile = !isEmpty(certFile);
+    const hasFile = !!certFile?.name;
 
     const annotationRows = [];
 
@@ -145,33 +144,44 @@ class ConfigureIngress extends Component {
                   }`}
                 >
                   <Dropzone
-                    className="Dropzone-wrapper"
-                    accept={["application/xml", ".pem", ".cer", ".crt", ".key"]}
+                    accept={{
+                      "application/xml": [".pem", ".cer", ".crt", ".key"],
+                    }}
                     onDropAccepted={this.onDrop}
                     multiple={false}
                   >
-                    <div className="flex flex1">
-                      <span className="icon drag-file" />
-                      {hasFile ? (
-                        <div className="has-file-wrapper">
-                          <p className="u-fontSize--normal u-fontWeight--medium">
-                            {certFile?.name}
-                          </p>
+                    {({ getRootProps, getInputProps }) => (
+                      <div
+                        {...getRootProps({
+                          className: "Dropzone-wrapper",
+                        })}
+                      >
+                        <input {...getInputProps()} />
+                        <div className="flex flex1">
+                          <span className="icon drag-file" />
+                          {hasFile ? (
+                            <div className="has-file-wrapper">
+                              <p className="u-fontSize--normal u-fontWeight--medium">
+                                {certFile?.name}
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="flex-column">
+                              <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
+                                Drag your cert here or{" "}
+                                <span className="link u-textDecoration--underlineOnHover">
+                                  choose a file
+                                </span>
+                              </p>
+                              <p className="u-fontSize--small u-textColor--info u-fontWeight--normal u-lineHeight--normal">
+                                Supported file types are .pem .cer .crt and
+                                .key{" "}
+                              </p>
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <div className="flex-column">
-                          <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
-                            Drag your cert here or{" "}
-                            <span className="link u-textDecoration--underlineOnHover">
-                              choose a file
-                            </span>
-                          </p>
-                          <p className="u-fontSize--small u-textColor--info u-fontWeight--normal u-lineHeight--normal">
-                            Supported file types are .pem .cer .crt and .key{" "}
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </Dropzone>
                 </div>
                 <p className="u-fontSize--normal u-lineHeight--normal u-fontWeight--medium u-marginTop--5">
