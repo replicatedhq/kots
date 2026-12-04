@@ -3,7 +3,7 @@ package identity
 import (
 	"context"
 
-	oidc "github.com/coreos/go-oidc"
+	oidc "github.com/coreos/go-oidc/v3/oidc"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/identity/client"
 	"golang.org/x/oauth2"
@@ -38,7 +38,7 @@ func GetKotsadmOIDCProvider(ctx context.Context, clientset kubernetes.Interface,
 	return provider, nil
 }
 
-func GetKotsadmOAuth2Config(ctx context.Context, clientset kubernetes.Interface, namespace string, provider oidc.Provider) (*oauth2.Config, error) {
+func GetKotsadmOAuth2Config(ctx context.Context, clientset kubernetes.Interface, namespace string, provider *oidc.Provider) (*oauth2.Config, error) {
 	client, err := getOIDCClient(ctx, clientset, namespace)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get oidc client secret")
