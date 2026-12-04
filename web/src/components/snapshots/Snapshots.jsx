@@ -2,7 +2,7 @@ import { Component } from "react";
 import { withRouter } from "@src/utilities/react-router-utilities";
 import { Link } from "react-router-dom";
 import { KotsPageTitle } from "@components/Head";
-import ReactTooltip from "react-tooltip";
+import { Tooltip } from "react-tooltip";
 
 import Loader from "../shared/Loader";
 import SnapshotRow from "./SnapshotRow";
@@ -566,9 +566,7 @@ class Snapshots extends Component {
                     </Link>
                     {snapshots?.length > 0 && snapshotSettings?.veleroVersion && (
                       <span
-                        data-for="startSnapshotBtn"
-                        data-tip="startSnapshotBtn"
-                        data-tip-disable={false}
+                        data-tooltip-id="startSnapshotBtn"
                       >
                         <button
                           className="btn primary blue"
@@ -589,16 +587,15 @@ class Snapshots extends Component {
                       </span>
                     )}
                     {inProgressSnapshotExist && !startSnapshotErr && (
-                      <ReactTooltip
+                      <Tooltip
                         id="startSnapshotBtn"
-                        effect="solid"
                         className="replicated-tooltip"
                       >
                         <span>
                           You can't start a snapshot while another one is In
                           Progress
                         </span>
-                      </ReactTooltip>
+                      </Tooltip>
                     )}
                   </div>
                 </div>

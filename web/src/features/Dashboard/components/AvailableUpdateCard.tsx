@@ -38,9 +38,9 @@ const AvailableUpdateCard = ({
           >
             <span
               key={update.nonDeployableCause}
-              data-tip-disable={update.isDeployable}
-              data-tip={update.nonDeployableCause}
-              data-for="disable-deployment-tooltip"
+              data-tooltip-hidden={update.isDeployable}
+              data-tooltip-content={update.nonDeployableCause}
+              data-tooltip-id="disable-deployment-tooltip"
             >
               Go to Version history
             </span>
