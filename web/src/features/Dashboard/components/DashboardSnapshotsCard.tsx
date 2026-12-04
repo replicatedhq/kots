@@ -159,7 +159,12 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
   };
 
-  const onSnapshotSettingsSuccess = (result: SnapshotSettings) => {
+  const { data: snapshotSettings, error: snapshotSettingsError } =
+    useSnapshotSettings();
+  useEffect(() => {
+    if (snapshotSettings === undefined) {
+      return;
+    }
     setState({
       kotsadmRequiresVeleroAccess: false,
       isLoadingSnapshotSettings: false,
@@ -167,20 +172,18 @@ export const DashboardSnapshotsCard = (props: Props) => {
       snapshotSettingsErrMsg: "",
     });
 
-    setCurrentProvider(result);
-  };
-  const onSnapshotSettingsError = (err: Error) => {
+    setCurrentProvider(snapshotSettings);
+  }, [snapshotSettings]);
+  useEffect(() => {
+    if (!snapshotSettingsError) {
+      return;
+    }
     setState({
       isLoadingSnapshotSettings: false,
       snapshotSettingsErr: true,
-      snapshotSettingsErrMsg: err.message,
+      snapshotSettingsErrMsg: snapshotSettingsError.message,
     });
-  };
-
-  const { data: snapshotSettings } = useSnapshotSettings(
-    onSnapshotSettingsSuccess,
-    onSnapshotSettingsError
-  );
+  }, [snapshotSettingsError]);
   const previousSnapshotSettings = usePrevious(snapshotSettings);
 
   const onCreateSnapshotSuccess = (data: {

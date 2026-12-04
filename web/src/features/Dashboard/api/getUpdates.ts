@@ -51,18 +51,13 @@ const makeUpdatesResponse = (response: UpdateResponse): Updates => {
 };
 
 // update name later
-export const useCheckForUpdates = (
-  onSuccess: (response: Updates) => void,
-  onError: (err: Error) => void
-) => {
+export const useCheckForUpdates = () => {
   const selectedApp = useSelectedApp();
   return useQuery({
     queryFn: () => getCheckForUpdates(selectedApp?.slug || ""),
     queryKey: ["getCheckForUpdates"],
     enabled: false,
     select: (data) => makeUpdatesResponse(data),
-    onSuccess,
-    onError,
     refetchOnWindowFocus: false,
   });
 };
