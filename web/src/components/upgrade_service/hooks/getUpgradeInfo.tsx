@@ -38,7 +38,9 @@ async function getUpgradeInfo({
     return response;
   } catch (err) {
     console.error(err);
-    throw new Error("Encountered an error while unmarshalling upgrade info");
+    throw new Error("Encountered an error while unmarshalling upgrade info", {
+      cause: err,
+    });
   }
 }
 

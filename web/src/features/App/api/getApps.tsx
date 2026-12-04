@@ -29,7 +29,7 @@ async function getApps({
       throw err;
     }
 
-    throw Error(`Failed to fetch apps with error ${err}`);
+    throw Error(`Failed to fetch apps with error ${err}`, { cause: err });
   }
 }
 

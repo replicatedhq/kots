@@ -39,9 +39,9 @@ async function getVersions({
     return await res.json();
   } catch (err) {
     if (err instanceof Error) {
-      throw Error(`Failed to fetch apps: ${err.message}`);
+      throw Error(`Failed to fetch apps: ${err.message}`, { cause: err });
     }
-    throw Error(`Failed to fetch apps`);
+    throw Error(`Failed to fetch apps`, { cause: err });
   }
 }
 
@@ -78,7 +78,7 @@ function getVersionsSelectorForKotsManaged({
     const canUpdateKots =
       version.needsKotsUpgrade && !metadata?.isAirgap && !metadata?.isKurl;
 
-    let statusLabel = "";
+    let statusLabel;
 
     if (needsConfiguration) {
       statusLabel = "Configure";
