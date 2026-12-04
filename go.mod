@@ -59,7 +59,6 @@ require (
 	github.com/replicatedhq/kotskinds v0.1.0
 	github.com/replicatedhq/kurlkinds v1.5.0
 	github.com/replicatedhq/troubleshoot v0.134.3
-	github.com/robfig/cron v1.2.0
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/rqlite/gorqlite v0.0.0-20260504155303-50d445fd0ab9
 	github.com/schemahero/schemahero v0.26.3
