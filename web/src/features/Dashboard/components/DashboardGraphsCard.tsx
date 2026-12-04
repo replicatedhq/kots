@@ -134,7 +134,7 @@ export default class DashboardGraphsCard extends Component<Props, State> {
   };
 
   getValue = (chart: Chart, value: number) => {
-    let yAxisTickFormat = null;
+    let yAxisTickFormat;
     if (chart.tickFormat) {
       const valueFormatter = getValueFormat(chart.tickFormat);
       yAxisTickFormat = (v: number) =>

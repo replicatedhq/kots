@@ -629,7 +629,7 @@ class SnapshotStorageDestination extends Component<Props, State> {
 
   onSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    let s3CompatibleFieldErrors = this.state.s3CompatibleFieldErrors;
+    let s3CompatibleFieldErrors;
     switch (this.state.selectedDestination?.value) {
       case "aws":
         await this.snapshotProviderAWS();

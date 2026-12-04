@@ -103,7 +103,7 @@ export class SupportBundleAnalysis extends Component {
           return;
         }
 
-        let filename = "";
+        let filename;
         const disposition = result.headers.get("Content-Disposition");
         if (disposition) {
           filename = disposition.split("filename=")[1];
