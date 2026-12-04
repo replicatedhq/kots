@@ -61,7 +61,7 @@
     "jest-environment-jsdom": "^30.5.1",
     "jest-fixed-jsdom": "^0.0.11",
     "mini-css-extract-plugin": "^2.9.4",
-    "msw": "^2.11.5",
+    "msw": "^3.0.8",
     "os-browserify": "^0.3.0",
     "postcss-loader": "^8.1.1",
     "prop-types": "^15.7.2",
