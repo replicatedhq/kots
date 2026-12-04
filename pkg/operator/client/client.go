@@ -110,7 +110,7 @@ func (c *Client) runAppStateMonitor() error {
 		throttled(func() {
 			mtx.Lock()
 			lastHash := hash[appStatus.AppID]
-			nextHash, _ := hashstructure.Hash(appStatus, nil)
+			nextHash, _ := hashstructure.Hash(appStatus, hashstructure.FormatV2, nil)
 			hash[appStatus.AppID] = nextHash
 			mtx.Unlock()
 			if lastHash != nextHash {
