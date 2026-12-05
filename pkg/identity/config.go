@@ -6,7 +6,7 @@ import (
 
 	"crypto/tls"
 
-	"github.com/coreos/go-oidc"
+	"github.com/coreos/go-oidc/v3/oidc"
 	ghodssyaml "github.com/ghodss/yaml"
 	"github.com/hashicorp/go-cleanhttp"
 	"github.com/pkg/errors"
