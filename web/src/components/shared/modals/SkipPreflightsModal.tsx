@@ -53,7 +53,7 @@ export default function SkipPreflightsModal(props: Props) {
             </button>
             {onForceDeployClick ? (
               <span
-                className="tw-text-center u-fontSize--normal u-fontWeight--medium u-textDecoration--underline u-textColor--bodyCopy u-marginTop--15 u-cursor--pointer"
+                className="tw:text-center u-fontSize--normal u-fontWeight--medium u-textDecoration--underline u-textColor--bodyCopy u-marginTop--15 u-cursor--pointer"
                 onClick={() => onForceDeployClick(false)}
                 data-testid="ignore-preflights-and-deploy"
               >
@@ -61,7 +61,7 @@ export default function SkipPreflightsModal(props: Props) {
               </span>
             ) : (
               <span
-                className="tw-text-center u-fontSize--normal u-fontWeight--medium u-textDecoration--underline u-textColor--bodyCopy u-marginTop--15 u-cursor--pointer"
+                className="tw:text-center u-fontSize--normal u-fontWeight--medium u-textDecoration--underline u-textColor--bodyCopy u-marginTop--15 u-cursor--pointer"
                 onClick={onIgnorePreflightsAndDeployClick}
                 data-testid="ignore-preflights-and-deploy"
               >

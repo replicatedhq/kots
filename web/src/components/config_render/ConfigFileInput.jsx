@@ -103,7 +103,7 @@ export default class ConfigFileInput extends Component {
               />
             </span>
             {this.props.showValidationError && (
-              <div className="config-input-error-message tw-mt-1 tw-text-xs">
+              <div className="config-input-error-message tw:mt-1 tw:text-xs">
                 {this.props.validationErrorMessage}
               </div>
             )}

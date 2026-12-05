@@ -78,7 +78,7 @@ const PreflightCheck = ({
       <KotsPageTitle pageName="Preflight Checks" showAppSlug />
       <div
         data-testid="preflight-check-area"
-        className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw-max-h-[60%]"
+        className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw:max-h-[60%]"
       >
         <div
           className={`u-maxWidth--full u-marginTop--20 flex-column u-position--relative card-bg ${
@@ -115,7 +115,7 @@ const PreflightCheck = ({
           </p>
 
           {preflightCheck?.showPreflightCheckPending && (
-            <div className="flex-column justifyContent--center alignItems--center flex1 u-minWidth--full tw-mt-4">
+            <div className="flex-column justifyContent--center alignItems--center flex1 u-minWidth--full tw:mt-4">
               <PreflightsProgress
                 pendingPreflightCheckName={
                   preflightCheck?.pendingPreflightCheckName || ""
@@ -130,8 +130,8 @@ const PreflightCheck = ({
           )}
 
           {preflightCheck?.showPreflightResults && (
-            <div className="tw-mt-6">
-              <div className="flex flex1 tw-justify-between tw-items-end">
+            <div className="tw:mt-6">
+              <div className="flex flex1 tw:justify-between tw:items-end">
                 <p className="u-fontSize--large u-textColor--primary u-fontWeight--bold">
                   Results
                 </p>
@@ -165,7 +165,7 @@ const PreflightCheck = ({
             </div>
           )}
         </div>
-        <div className="tw-flex tw-justify-between tw-mt-4">
+        <div className="tw:flex tw:justify-between tw:mt-4">
           <button
             className="btn secondary blue"
             onClick={() => navigate(`/upgrade-service/app/${slug}/config`)}

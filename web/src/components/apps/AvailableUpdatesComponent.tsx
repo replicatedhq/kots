@@ -24,7 +24,7 @@ export const AvailableUpdateRow = ({
 }) => {
   return (
     <div key={index} className="available-update-row">
-      <div className="tw-h-10 tw-bg-white tw-p-4 tw-flex tw-justify-between tw-items-center tw-rounded">
+      <div className="tw:h-10 tw:bg-white tw:p-4 tw:flex tw:justify-between tw:items-center tw:rounded">
         <div className="flex-column">
           <div className="flex alignItems--center">
             <p className="u-fontSize--header2 u-fontWeight--bold u-lineHeight--medium card-item-title ">
@@ -68,7 +68,7 @@ export const AvailableUpdateRow = ({
       </div>
       {upgradeService?.error &&
         upgradeService?.versionLabel === update.versionLabel && (
-          <div className="tw-my-4">
+          <div className="tw:my-4">
             <span className="u-fontSize--small u-textColor--error u-fontWeight--bold">
               {upgradeService.error}
             </span>
@@ -106,7 +106,7 @@ const AvailableUpdatesComponent = ({
           Available Updates
         </p>
         {isAirgap && airgapUploader && (
-          <div className="tw-flex tw-items-center">
+          <div className="tw:flex tw:items-center">
             <MountAware
               onMount={(el: Element) => airgapUploader?.assignElement(el)}
             >
@@ -138,7 +138,7 @@ const AvailableUpdatesComponent = ({
         </div>
       </div>
       {updates && updates.length > 0 ? (
-        <div className="tw-flex tw-flex-col tw-gap-2 tw-max-h-[275px] tw-overflow-auto">
+        <div className="tw:flex tw:flex-col tw:gap-2 tw:max-h-[275px] tw:overflow-auto">
           {updates.map((update, index) => {
             const isCurrentVersionLoading =
               upgradeService?.versionLabel === update.versionLabel &&
@@ -152,7 +152,7 @@ const AvailableUpdatesComponent = ({
               >
                 <>
                   <button
-                    className={"btn tw-ml-2 primary blue"}
+                    className={"btn tw:ml-2 primary blue"}
                     onClick={() => startUpgradeService(update)}
                     disabled={!update.isDeployable || isCurrentVersionLoading}
                   >

@@ -22,19 +22,19 @@ const UpgradeServiceModal = ({
       className="Modal UpgradeServiceModal"
       shouldCloseOnOverlayClick={false}
     >
-      <div className="tw-h-full tw-flex tw-flex-col tw-relative tw-overflow-hidden">
+      <div className="tw:h-full tw:flex tw:flex-col tw:relative tw:overflow-hidden">
         <button
           style={{
             border: "none",
             background: "none",
             cursor: "pointer",
           }}
-          className="tw-pt-4 tw-top-0 tw-right-6 tw-absolute tw-overflow-auto"
+          className="tw:pt-4 tw:top-0 tw:right-6 tw:absolute tw:overflow-auto"
         >
           <Icon icon="close" onClick={() => onRequestClose()} size={15} />
         </button>
         {isStartingUpgradeService ? (
-          <div className="flex-column flex1 alignItems--center justifyContent--center tw-mt-4 tw-gap-4">
+          <div className="flex-column flex1 alignItems--center justifyContent--center tw:mt-4 tw:gap-4">
             <span className="u-fontWeight--bold">{upgradeServiceStatus}</span>
             <Loader size="60" />
           </div>
@@ -52,13 +52,13 @@ const UpgradeServiceModal = ({
           />
         )}
         {isIframeLoading && (
-          <div className="tw-absolute tw-top-[44.3%] tw-w-full flex-column flex1 alignItems--center justifyContent--center tw-gap-4">
+          <div className="tw:absolute tw:top-[44.3%] tw:w-full flex-column flex1 alignItems--center justifyContent--center tw:gap-4">
             <span className="u-fontWeight--bold">Almost done...</span>
             <Loader size="60" />
           </div>
         )}
         <div
-          className="tw-flex tw-justify-start tw-m-4 tw-color-gray-400 tw-text-xs tw-invisible"
+          className="tw:flex tw:justify-start tw:m-4 tw:color-gray-400 tw:text-xs tw:invisible"
           id="kots-upgrade-version"
         >
           {getBuildVersion()}

@@ -1764,7 +1764,7 @@ class AppVersionHistory extends Component<Props, State> {
       }
 
       return (
-        <div className="tw-flex tw-items-center">
+        <div className="tw:flex tw:items-center">
           <p className="u-fontSize--header2 u-fontWeight--bold card-item-title u-marginTop--5 u-position--relative">
             {shorten}
           </p>{" "}
@@ -1914,7 +1914,7 @@ class AppVersionHistory extends Component<Props, State> {
                                 version={downstream.currentVersion}
                                 showText={false}
                                 preflightState={this.state.preflightState}
-                                className={"tw-mx-1"}
+                                className={"tw:mx-1"}
                                 newPreflightResults={true}
                               />
                               {app.isConfigurable && (

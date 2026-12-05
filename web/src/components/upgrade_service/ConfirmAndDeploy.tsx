@@ -128,13 +128,13 @@ const ConfirmAndDeploy = ({
     // go through and find out if there are warnings
     if (hasAllPassed(results)) {
       return (
-        <div className="flex justifyContent--space-between preflight-check-row tw-my-2 tw-py-4">
+        <div className="flex justifyContent--space-between preflight-check-row tw:my-2 tw:py-4">
           <Icon
             className="success-color"
             icon="check-circle-filled"
             size={16}
           />
-          <div className="u-textColor--primary u-fontWeight--bold u-fontSize--large tw-ml-2">
+          <div className="u-textColor--primary u-fontWeight--bold u-fontSize--large tw:ml-2">
             All preflight checks passed
           </div>
         </div>
@@ -142,20 +142,20 @@ const ConfirmAndDeploy = ({
     } else if (hasFailed(results)) {
       return (
         <div>
-          <div className="tw-flex tw-my-2 tw-py-4">
+          <div className="tw:flex tw:my-2 tw:py-4">
             <Icon
               className="error-color"
               icon="warning-circle-filled"
               size={16}
             />
-            <div className="u-textColor--error u-fontWeight--bold u-fontSize--large tw-ml-2">
+            <div className="u-textColor--error u-fontWeight--bold u-fontSize--large tw:ml-2">
               Preflight checks failed
             </div>
           </div>
           {errors.map((error, i) => {
             return (
               <div
-                className="flex justifyContent--space-between preflight-check-row tw-my-2 tw-py-4"
+                className="flex justifyContent--space-between preflight-check-row tw:my-2 tw:py-4"
                 key={i}
               >
                 <div className="flex1">
@@ -179,16 +179,16 @@ const ConfirmAndDeploy = ({
     } else if (hasWarning(results)) {
       return (
         <div>
-          <div className="tw-flex tw-my-2 tw-py-4">
+          <div className="tw:flex tw:my-2 tw:py-4">
             <Icon className="warning-color" icon="warning" size={16} />
-            <div className="u-textColor--warning u-fontWeight--bold u-fontSize--large tw-ml-2">
+            <div className="u-textColor--warning u-fontWeight--bold u-fontSize--large tw:ml-2">
               Preflight checks passed with warnings
             </div>
           </div>
           {warnings.map((warning, i) => {
             return (
               <div
-                className="flex justifyContent--space-between preflight-check-row tw-my-2 tw-py-4"
+                className="flex justifyContent--space-between preflight-check-row tw:my-2 tw:py-4"
                 key={i}
               >
                 <div className="flex1">
@@ -217,7 +217,7 @@ const ConfirmAndDeploy = ({
       <KotsPageTitle pageName="Confirm and Deploy" showAppSlug />
       <div
         data-testid="deploy-and-confirm-area"
-        className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw-max-h-[60%]"
+        className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw:max-h-[60%]"
       >
         {location.pathname.includes("version-history") && (
           <div className="u-fontWeight--bold link" onClick={() => navigate(-1)}>
@@ -263,28 +263,28 @@ const ConfirmAndDeploy = ({
               />
             </div>
           )}
-          <div className="tw-mt-6">
-            <div className="flex flex1 tw-justify-between tw-items-end">
+          <div className="tw:mt-6">
+            <div className="flex flex1 tw:justify-between tw:items-end">
               <p className="u-fontSize--large u-textColor--primary u-fontWeight--bold">
                 Config
               </p>
             </div>
 
-            <div className="flex justifyContent--space-between preflight-check-row tw-my-2 tw-py-4">
+            <div className="flex justifyContent--space-between preflight-check-row tw:my-2 tw:py-4">
               <Icon
                 className="success-color"
                 icon="check-circle-filled"
                 size={16}
               />
-              <div className="u-textColor--primary u-fontWeight--bold u-fontSize--large tw-ml-2">
+              <div className="u-textColor--primary u-fontWeight--bold u-fontSize--large tw:ml-2">
                 No errors detected.
               </div>
             </div>
           </div>
 
           {hasPreflight && preflightCheck?.showPreflightResults && (
-            <div className="tw-mt-6">
-              <div className="flex flex1 tw-justify-between tw-items-end">
+            <div className="tw:mt-6">
+              <div className="flex flex1 tw:justify-between tw:items-end">
                 <p className="u-fontSize--large u-textColor--primary u-fontWeight--bold">
                   Preflight checks
                 </p>
@@ -306,7 +306,7 @@ const ConfirmAndDeploy = ({
             </div>
           )}
         </div>
-        <div className="tw-flex tw-justify-between tw-mt-4">
+        <div className="tw:flex tw:justify-between tw:mt-4">
           <BackButton
             slug={slug}
             isConfigurable={isConfigurable}
@@ -350,12 +350,12 @@ const ConfirmAndDeploy = ({
         ariaHideApp={false}
         className="Modal"
       >
-        <div className="Modal-body tw-w-[300px]">
-          <p className="u-fontSize--normal u-textColor--bodyCopy u-lineHeight--normal u-marginBottom--20 tw-text-center">
+        <div className="Modal-body tw:w-[300px]">
+          <p className="u-fontSize--normal u-textColor--bodyCopy u-lineHeight--normal u-marginBottom--20 tw:text-center">
             Some preflight checks did not pass. <br /> Are you sure you want to
             deploy?
           </p>
-          <div className="u-marginTop--10 flex tw-justify-center">
+          <div className="u-marginTop--10 flex tw:justify-center">
             <button
               type="button"
               className="btn secondary"

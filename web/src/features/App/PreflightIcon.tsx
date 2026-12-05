@@ -40,10 +40,10 @@ const PreflightIcon = ({
   }
 
   return (
-    <div className="tw-relative" data-testid="preflight-icon">
+    <div className="tw:relative" data-testid="preflight-icon">
       <Link
         to={`/app/${app?.slug}/downstreams/${app?.downstream?.cluster?.slug}/version-history/preflight/${version?.sequence}`}
-        className={`tw-relative ${className}`}
+        className={`tw:relative ${className}`}
         data-tip="View preflight checks"
       >
         <Icon icon="preflight-checks" size={22} className="clickable" />

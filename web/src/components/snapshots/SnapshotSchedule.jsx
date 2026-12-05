@@ -519,7 +519,7 @@ class SnapshotSchedule extends Component {
             <div className="Info--wrapper card-bg flex flex1 u-marginBottom--15">
               <Icon
                 icon="info"
-                className={"tw-mt-2 tw-mr-2 flex-auto"}
+                className={"tw:mt-2 tw:mr-2 flex-auto"}
                 size={18}
               />
               <div className="flex flex-column u-marginLeft--5">
