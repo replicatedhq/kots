@@ -4203,10 +4203,10 @@ cosmiconfig@^9.0.0:
     js-yaml "^4.1.0"
     parse-json "^5.2.0"
 
-cronstrue@^3.59.0:
-  version "3.59.0"
-  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.59.0.tgz#f965ac98924fb654a711c7c11d4e1be3a8b7abeb"
-  integrity sha512-Cs8K2fvcuNuibTHOwsbuJ3hns1qjlWJTdKUC1HNPq7pqS9I7/qia9z4YFiR8AKz4MFBs7o+64QFHCIieNuYjbg==
+cronstrue@^3.60.0:
+  version "3.60.0"
+  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.60.0.tgz#0fc4a1d5bb91a88a3ae50cefe58acf237f3d9a02"
+  integrity sha512-sdpSkkeSdDgJHCUecnA8Y88cr2TX0fVjx57A0Gqh8p0ZdPqpfPm4P+Xo7tzobEvvCgZY55+ewMR/QPEZqOfoJw==
 
 cross-spawn@^7.0.3, cross-spawn@^7.0.6:
   version "7.0.6"
