@@ -166,7 +166,7 @@
     "ajv-formats/ajv": "^8.20.0",
     "js-cookie": "^3.0.7",
     "uuid": "^11.1.1",
-    "linkify-it": "^5.0.2",
+    "linkify-it": "^6.1.0",
     "postcss": "^8.5.18",
     "ws": "^8.21.0",
     "immutable": "^5.1.8",
