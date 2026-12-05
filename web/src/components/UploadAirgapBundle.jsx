@@ -525,7 +525,7 @@ class UploadAirgapBundle extends Component {
                     >
                       {hasFile ? (
                         <div className="has-file-wrapper">
-                          <p className="u-fontSize--normal u-fontWeight--medium tw-pl-2">
+                          <p className="u-fontSize--normal u-fontWeight--medium tw:pl-2">
                             {bundleFile.name}
                           </p>
                         </div>

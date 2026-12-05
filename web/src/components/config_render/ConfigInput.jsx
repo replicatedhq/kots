@@ -117,7 +117,7 @@ export default class ConfigInput extends Component {
                 }
                 className={`${this.props.className || ""} ${
                   this.props.readonly ? "readonly" : ""
-                } tw-gap-0`}
+                } tw:gap-0`}
                 isFirstChange={this.state.isFirstChange}
               />
               {variadicItemsLen > 1 ? (
@@ -198,7 +198,7 @@ export default class ConfigInput extends Component {
             onBlur={() => this.setState({ focused: false })}
             className={`${this.props.className || ""} ${
               this.props.readonly ? "readonly" : ""
-            } tw-gap-0`}
+            } tw:gap-0`}
             isFirstChange={this.state.isFirstChange}
             showError={this.props.showValidationError}
           />
@@ -209,7 +209,7 @@ export default class ConfigInput extends Component {
           </div>
         ) : null}
         {this.props.showValidationError && (
-          <div className="config-input-error-message tw-mt-1 tw-text-xs">
+          <div className="config-input-error-message tw:mt-1 tw:text-xs">
             {this.props.validationErrorMessage}
           </div>
         )}

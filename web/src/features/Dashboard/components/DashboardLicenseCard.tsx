@@ -183,7 +183,7 @@ const DashboardLicenseCard = (props: Props) => {
       data-testid="dashboard-license-card"
     >
       <div className="flex flex1 justifyContent--spaceBetween alignItems--center">
-        <div className="tw-flex alignItems--center">
+        <div className="tw:flex alignItems--center">
           <p
             className={`card-title ${
               Utilities.checkIsDateExpired(expiresAt)
@@ -194,7 +194,7 @@ const DashboardLicenseCard = (props: Props) => {
             License {Utilities.checkIsDateExpired(expiresAt) && "is expired"}
           </p>
           {isCommunityLicense && (
-            <span className="CommunityEditionTag tw-ml-2.5">
+            <span className="CommunityEditionTag tw:ml-2.5">
               Community Edition
             </span>
           )}
