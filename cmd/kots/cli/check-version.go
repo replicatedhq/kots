@@ -15,6 +15,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+var errVersionMismatch = errors.New("KOTS CLI and API versions do not match")
+
 // Checks the KOTS CLI version against the API version
 func cliVersionCheck(log *logger.CLILogger) error {
 	v := viper.GetViper()
@@ -72,6 +74,7 @@ func CompareVersions(cliVersion string, apiVersion string, log *logger.CLILogger
 	if cliSemver.String() != apiSemver.String() {
 		updateCmd := fmt.Sprintf("curl https://kots.io/install/%s | bash", apiSemver.String())
 		log.Errorf("KOTS CLI version %s does not match API version %s. To update, run:\n  $ %s\n", cliSemver.String(), apiSemver.String(), updateCmd)
+		return errVersionMismatch
 	}
 	return nil
 }
