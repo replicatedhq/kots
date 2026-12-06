@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"strings"
 
@@ -18,14 +19,17 @@ func RootCmd() *cobra.Command {
 		PreRun: func(cmd *cobra.Command, args []string) {
 			viper.BindPFlags(cmd.Flags())
 		},
-		PersistentPostRun: func(cmd *cobra.Command, args []string) {
+		PersistentPostRunE: func(cmd *cobra.Command, args []string) error {
 			// NOTE: If a PersistentPostRun is specified for a subcommand, it will override the root PersistentPostRun
 			log := logger.NewCLILogger(cmd.ErrOrStderr())
 			err := cliVersionCheck(log)
-			if err != nil {
-				// likely unable to set up port-forwarding to perform check
-				// not logging since this would be expected for some commands
+			if errors.Is(err, errVersionMismatch) && cmd.CommandPath() == "kots admin-console upgrade" {
+				// CompareVersions already printed the actionable version mismatch warning.
+				cmd.SilenceErrors = true
+				return err
 			}
+			// Other errors usually mean port-forwarding was unavailable and are best-effort.
+			return nil
 		},
 	}
 
