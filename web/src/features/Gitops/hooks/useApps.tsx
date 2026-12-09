@@ -32,5 +32,8 @@ async function getApps({
 }
 
 export default function useApps() {
-  return useQuery(["apps"], () => getApps());
+  return useQuery({
+    queryKey: ["apps"],
+    queryFn: () => getApps(),
+  });
 }

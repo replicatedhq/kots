@@ -28,20 +28,16 @@ const getUpdateDownloadStatus = async (
   return appResponse;
 };
 
-export const useUpdateDownloadStatus = (
-  onSuccess: (data: UpdateStatusResponse) => void,
-  onError: (error: Error) => void,
-  isBundleUploading: boolean
-) => {
+export const useUpdateDownloadStatus = (isBundleUploading: boolean) => {
   const selectedApp = useSelectedApp();
 
   return useQuery({
     queryFn: () => getUpdateDownloadStatus(selectedApp?.slug || ""),
     queryKey: ["getUpdateStatus"],
-    onSuccess,
-    onError,
-    refetchInterval: (data) =>
-      data?.status !== "running" && !isBundleUploading ? false : 1000,
+    refetchInterval: (query) => {
+      const data = query.state.data as UpdateStatusResponse | undefined;
+      return data?.status !== "running" && !isBundleUploading ? false : 1000;
+    },
   });
 };
 
