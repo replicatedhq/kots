@@ -4202,10 +4202,10 @@ cosmiconfig@^9.0.0:
     js-yaml "^4.1.0"
     parse-json "^5.2.0"
 
-cronstrue@^3.66.0:
-  version "3.66.0"
-  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.66.0.tgz#9620409c8dde8bdc5f3ade829c4be2609f2f94f4"
-  integrity sha512-p/Vtxv04dpdayMBRhsUy8cMI5dQrDvqlRDybH8UQYORQl5Oi4nKrH1WNmLDlREEdo1FOcHBooZRmdi560G8afA==
+cronstrue@^3.67.0:
+  version "3.67.0"
+  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.67.0.tgz#6fdd84653314e690ff41fa129af40cf767320022"
+  integrity sha512-CiIfTGC0/MZTw8HRg7sKcsCcm8ao06Q3sAWJv+gPDygS2QTFpU5GQytm+mEzLNENuq686yOhi1IP1uaH275LpQ==
 
 cross-spawn@^7.0.3, cross-spawn@^7.0.6:
   version "7.0.6"
@@ -7988,10 +7988,10 @@ qs@^6.16.0, qs@^6.16.1:
     es-define-property "^1.0.1"
     side-channel "^1.1.1"
 
-query-string@^10.0.0:
-  version "10.0.0"
-  resolved "https://registry.yarnpkg.com/query-string/-/query-string-10.0.0.tgz#fbc0743e6a0e0c1a600f2d1d399ce42521e17b0d"
-  integrity sha512-QYodx/Ywk8lCcOmsyupXVN91yWPAdjq0xVqE2FE2BHFYnma71C8txR8JCBptjzoUpkfAK7Qjua9VjYRTru4LYg==
+query-string@^10.0.1:
+  version "10.0.1"
+  resolved "https://registry.yarnpkg.com/query-string/-/query-string-10.0.1.tgz#2d62b5cc29b8e0aaed2c6e735fe393eea72808f5"
+  integrity sha512-DomU7H6OZqUL42OM7JgUAqeO6Mti6RkjukP0i2Q0Zq9n34QQoNiL+Whpzm/s3GXfCBkuXTFlvzczWMvhbeSdpw==
   dependencies:
     filter-obj "^6.1.0"
     split-on-first "^4.0.0"
