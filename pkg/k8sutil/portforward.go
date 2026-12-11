@@ -403,26 +403,10 @@ func ServiceForward(clientset *kubernetes.Clientset, cfg *rest.Config, localPort
 		return nil, nil
 	}
 
-	roundTripper, upgrader, err := spdy.RoundTripperFor(cfg)
+	dialer, err := createDialer(cfg, namespace, podName)
 	if err != nil {
 		return nil, err
 	}
-	path := fmt.Sprintf("/api/v1/namespaces/%s/pods/%s/portforward", namespace, podName)
-	scheme := ""
-	hostIP := cfg.Host
-
-	u, err := url.Parse(cfg.Host)
-	if err != nil {
-		return nil, err
-	}
-
-	if u.Scheme == "http" || u.Scheme == "https" {
-		scheme = u.Scheme
-		hostIP = u.Host
-	}
-
-	serverURL := url.URL{Scheme: scheme, Path: path, Host: hostIP}
-	dialer := spdy.NewDialer(upgrader, &http.Client{Transport: roundTripper}, http.MethodPost, &serverURL)
 
 	stopChan, readyChan := make(chan struct{}, 1), make(chan struct{}, 1)
 	out, errOut := new(bytes.Buffer), new(bytes.Buffer)
