@@ -48,7 +48,7 @@ runs:
         EOF
         sudo rm -rf /var/lib/apt/lists/*
 
-    - uses: chainguard-dev/actions/setup-melange@v1.8.4
+    - uses: chainguard-dev/actions/setup-melange@v1.8.5
 
     - name: Build packages
       shell: bash
