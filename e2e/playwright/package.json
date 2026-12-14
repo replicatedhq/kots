@@ -9,7 +9,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/gunzip-maybe": "^1.4.3",
     "@types/node": "^20.19.43",
     "@types/tar-stream": "^3.1.5",
