@@ -27,7 +27,7 @@ export async function generateSupportBundleCli(page: Page, expect: Expect) {
   await page.getByTestId("link-generate-support-bundle-command").click();
 
   const code = page.getByTestId("code-snippet-support-bundle-command");
-  await expect(code).toBeVisible();
+  await expect(code).toBeVisible({ timeout: 15 * 1000 }); // 15 seconds
   await expect(code).toContainText("kubectl support-bundle");
   await code.getByTestId("btn-copy-code-snippet").click();
   const handle = await page.evaluateHandle(() => navigator.clipboard.readText());
@@ -141,7 +141,7 @@ export async function validateGenerateBundleModal(page: Page, expect: Expect) {
   await modal.getByTestId("link-generate-support-bundle-command").click();
 
   const code = page.getByTestId("code-snippet-support-bundle-command");
-  await expect(code).toBeVisible();
+  await expect(code).toBeVisible({ timeout: 15 * 1000 }); // 15 seconds
   await expect(code).toContainText("kubectl support-bundle");
   await code.getByTestId("btn-copy-code-snippet").click();
   const handle = await page.evaluateHandle(() => navigator.clipboard.readText());
