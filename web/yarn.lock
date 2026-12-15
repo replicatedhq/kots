@@ -7328,10 +7328,10 @@ ms@2.1.3, ms@^2.1.1, ms@^2.1.3:
   resolved "https://registry.yarnpkg.com/ms/-/ms-2.1.3.tgz#574c8138ce1d2b5861f0b44579dbadd60c6615b2"
   integrity sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==
 
-msw@^3.0.10:
-  version "3.0.10"
-  resolved "https://registry.yarnpkg.com/msw/-/msw-3.0.10.tgz#1991981f0b768d18f2dc8d9a6e00336879db91f4"
-  integrity sha512-g9n4FWOLqISC49sEYkqbeTEB+q8DTk4f7FPTyxryuyIgKtR3vDz/ZyEidB+MD8915LTxgsnbbQAXIajkN2iB3A==
+msw@^3.0.11:
+  version "3.0.11"
+  resolved "https://registry.yarnpkg.com/msw/-/msw-3.0.11.tgz#ec4e9f35f221d33f5444d415f0e02c1edbe3dc96"
+  integrity sha512-+GcjqNEEo8Z1v6xtGI1+4b8zMmqBjb8najJKKfqXSRHn08uuwVrSdls3R/K9at0JGASzkahJ08n6b3irThS+BA==
   dependencies:
     "@inquirer/confirm" "^6.4.1"
     "@msw/url" "^0.1.3"
