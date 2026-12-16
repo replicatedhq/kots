@@ -1,14 +1,79 @@
 package k8sutil
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/httpstream"
+	"k8s.io/apimachinery/pkg/util/httpstream/spdy"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/portforward"
 )
+
+func TestServiceForwardPreservesAPIServerPrefix(t *testing.T) {
+	const prefix = "/k8s/clusters/example"
+	const podForwardPath = "/api/v1/namespaces/default/pods/example-pod/portforward"
+	requestPath := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case prefix + "/api/v1/services":
+			_ = json.NewEncoder(w).Encode(&corev1.ServiceList{
+				TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "ServiceList"},
+			})
+		case prefix + "/api/v1/namespaces/default/services/example":
+			_ = json.NewEncoder(w).Encode(&corev1.Service{
+				TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "Service"},
+				Spec:     corev1.ServiceSpec{Selector: map[string]string{"app": "example"}},
+			})
+		case prefix + "/api/v1/namespaces/default/pods":
+			_ = json.NewEncoder(w).Encode(&corev1.PodList{
+				TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "PodList"},
+				Items: []corev1.Pod{{
+					ObjectMeta: metav1.ObjectMeta{Name: "example-pod"},
+					Status:     corev1.PodStatus{Phase: corev1.PodRunning},
+				}},
+			})
+		case podForwardPath, prefix + podForwardPath:
+			if _, err := httpstream.Handshake(r, w, []string{portforward.PortForwardProtocolV1Name}); err != nil {
+				return
+			}
+			conn := spdy.NewResponseUpgrader().UpgradeResponse(w, r, nil)
+			if conn != nil {
+				requestPath <- r.URL.Path
+				<-conn.CloseChan()
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	config := &rest.Config{Host: server.URL + prefix}
+	clientset, err := kubernetes.NewForConfig(config)
+	require.NoError(t, err)
+	stop, err := ServiceForward(clientset, config, 0, 3000, "default", "example")
+	require.NoError(t, err)
+	require.NotNil(t, stop)
+	defer close(stop)
+
+	select {
+	case got := <-requestPath:
+		require.Equal(t, prefix+podForwardPath, got)
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for the port-forward request")
+	}
+}
 
 func TestIsPortAvailable(t *testing.T) {
 	type args struct {
