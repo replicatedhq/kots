@@ -404,12 +404,28 @@ jobs:
     needs: [generate-tag]
     if: github.ref_type != 'branch'
     steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+        sparse-checkout: .github/actions/previous-release
+
+    # prev_version is optional for app-manager, so dispatch even if this fails.
+    - name: Determine previous release
+      id: previous-release
+      continue-on-error: true
+      uses: ./.github/actions/previous-release
+      with:
+        version: ${{ needs.generate-tag.outputs.tag }}
+        token: ${{ secrets.GITHUB_TOKEN }}
+
     - name: Setup Depot CLI
       uses: depot/setup-action@v1
 
     - name: Generate KOTS Release Notes PR
       env:
         GIT_TAG: ${{ needs.generate-tag.outputs.tag }}
+        PREV_VERSION: ${{ steps.previous-release.outputs.base-version }}
         DEPOT_CI_DISPATCH_TOKEN: ${{ secrets.DEPOT_CI_DISPATCH_TOKEN }}
       run: |
         depot ci dispatch \
@@ -418,6 +434,7 @@ jobs:
           --ref main \
           --input event_type=app-manager-release-notes \
           --input version="$GIT_TAG" \
+          --input prev_version="$PREV_VERSION" \
           --input dry_run=false \
           --token "$DEPOT_CI_DISPATCH_TOKEN"
 
