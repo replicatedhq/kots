@@ -289,7 +289,7 @@ const EmbeddedClusterManagement = ({
           return (
             <Link
               to={slug ? `/${slug}/cluster/${value}` : `/cluster/${value}`}
-              className="tw-font-semibold tw-text-blue-300 hover:tw-underline"
+              className="tw:font-semibold tw:text-blue-300 tw:hover:underline"
             >
               {value}
             </Link>
@@ -306,11 +306,11 @@ const EmbeddedClusterManagement = ({
             return "";
           }
           return (
-            <div className="tw-w-full tw-flex tw-flex-wrap tw-gap-1">
+            <div className="tw:w-full tw:flex tw:flex-wrap tw:gap-1">
               {value.split(" ").map((l) => (
                 <span
                   key={l}
-                  className="tw-font-semibold tw-text-xs tw-px-1 tw-rounded-sm tw-border tw-border-solid tw-bg-white tw-border-gray-100"
+                  className="tw:font-semibold tw:text-xs tw:px-1 tw:rounded-sm tw:border tw:border-solid tw:bg-white tw:border-gray-100"
                 >
                   {l}
                 </span>
@@ -421,10 +421,10 @@ const EmbeddedClusterManagement = ({
 
   const AddNodeInstructions = () => {
     return (
-      <div className="tw-mb-2 tw-text-base">
-        <p className="tw-mb-8 tw-text-gray-800">
+      <div className="tw:mb-2 tw:text-base">
+        <p className="tw:mb-8 tw:text-gray-800">
           Add nodes to the cluster. Click{" "}
-          <span className="tw-font-semibold">Continue </span>
+          <span className="tw:font-semibold">Continue </span>
           to proceed with a single node.
         </p>
         <p>
@@ -448,29 +448,29 @@ const EmbeddedClusterManagement = ({
     return (
       <>
         {rolesLoading && (
-          <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-gray-500 tw-font-semibold">
+          <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-gray-500 tw:font-semibold">
             Loading roles...
           </p>
         )}
         {!rolesData && rolesError && (
-          <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-pink-500 tw-font-semibold">
+          <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-pink-500 tw:font-semibold">
             {rolesError?.message || "Unable to fetch roles"}
           </p>
         )}
 
         {rolesData?.roles && rolesData.roles.length > 1 && (
-          <div className="tw-flex tw-gap-2 tw-items-center tw-mt-2">
-            <p className="tw-text-gray-600 tw-font-semibold">Roles: </p>
+          <div className="tw:flex tw:gap-2 tw:items-center tw:mt-2">
+            <p className="tw:text-gray-600 tw:font-semibold">Roles: </p>
             {rolesData.roles.map((nodeType) => (
               <div
                 key={nodeType}
                 className={classNames(
-                  "nodeType-selector tw-border-[1px] tw-border-solid tw-border-[#326DE6] tw-rounded tw-px-2 tw-py-2 tw-flex tw-items-center  tw-cursor-pointer",
+                  "nodeType-selector tw:border-[1px] tw:border-solid tw:border-[#326DE6] tw:rounded tw:px-2 tw:py-2 tw:flex tw:items-center  tw:cursor-pointer",
                   {
-                    "tw-text-white tw-bg-[#326DE6]":
+                    "tw:text-white tw:bg-[#326DE6]":
                       selectedNodeTypes.includes(nodeType),
                     "is-disabled": determineDisabledState(),
-                    "tw-text-[#326DE6] tw-bg-white  tw-hover:tw-bg-[#f8fafe]":
+                    "tw:text-[#326DE6] tw:bg-white  tw:hover:bg-[#f8fafe]":
                       !selectedNodeTypes.includes(nodeType),
                   }
                 )}
@@ -480,14 +480,14 @@ const EmbeddedClusterManagement = ({
               >
                 <label
                   htmlFor={`${nodeType}NodeType`}
-                  className="u-userSelect--none tw-text-gray-600 u-fontSize--normal u-fontWeight--medium tw-text-center tw-flex tw-items-center"
+                  className="u-userSelect--none tw:text-gray-600 u-fontSize--normal u-fontWeight--medium tw:text-center tw:flex tw:items-center"
                 >
                   {selectedNodeTypes.includes(nodeType) && (
-                    <Icon icon="check" size={12} className="tw-mr-2" />
+                    <Icon icon="check" size={12} className="tw:mr-2" />
                   )}
                   <input
                     id={`${nodeType}NodeType`}
-                    className="u-cursor--pointer tw-mr-2 hidden-input"
+                    className="u-cursor--pointer tw:mr-2 hidden-input"
                     type="checkbox"
                     name={`${nodeType}NodeType`}
                     value={nodeType}
@@ -500,24 +500,24 @@ const EmbeddedClusterManagement = ({
             ))}
           </div>
         )}
-        <div className="tw-max-w-[700px]">
+        <div className="tw:max-w-[700px]">
           {selectedNodeTypes.length > 0 && generateAddNodeCommandLoading && (
-            <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-gray-500 tw-font-semibold">
+            <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-gray-500 tw:font-semibold">
               Generating command...
             </p>
           )}
           {!generateAddNodeCommand && generateAddNodeCommandError && (
-            <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-pink-500 tw-font-semibold">
+            <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-pink-500 tw:font-semibold">
               {generateAddNodeCommandError?.message}
             </p>
           )}
           {!generateAddNodeCommandLoading && generateAddNodeCommand?.commands && (
-            <div className="tw-flex tw-flex-col tw-gap-4 tw-mt-4">
+            <div className="tw:flex tw:flex-col tw:gap-4 tw:mt-4">
               {generateAddNodeCommand.commands.map((command, index) => (
                 <div key={command}>
                   {addNodesCommandInstructions[index] && (
-                    <p className="tw-text-gray-600 tw-font-semibold tw-flex tw-items-center tw-gap-2">
-                      <span className="tw-inline-block tw-rounded-full tw-text-white tw-bg-[#326DE6] tw-text-sm tw-w-5 tw-h-5 tw-flex tw-items-center tw-justify-center">{index + 1}</span>
+                    <p className="tw:text-gray-600 tw:font-semibold tw:flex tw:items-center tw:gap-2">
+                      <span className="tw:inline-block tw:rounded-full tw:text-white tw:bg-[#326DE6] tw:text-sm tw:w-5 tw:h-5 tw:flex tw:items-center tw:justify-center">{index + 1}</span>
                       {addNodesCommandInstructions[index]}
                     </p>
                   )}
@@ -542,23 +542,23 @@ const EmbeddedClusterManagement = ({
   const isMultiNodeEnabled = app?.isEmbeddedClusterMultiNodeEnabled;
 
   return (
-    <div className="EmbeddedClusterManagement--wrapper container u-overflow--auto tw-font-sans tw-max-w-[1024px] tw-mx-auto tw-mt-6">
+    <div className="EmbeddedClusterManagement--wrapper container u-overflow--auto tw:font-sans tw:max-w-[1024px] tw:mx-auto tw:mt-6">
       <KotsPageTitle pageName="Cluster Management" />
       {isMultiNodeEnabled && Utilities.isInitialAppInstall(app) && (
-        <div className="tw-mt-8 tw-shadow-[0_1px_0_#c4c8ca]">
-          <p className="tls-header tw-pb-8 tw-font-bold u-textColor--primary">
+        <div className="tw:mt-8 tw:shadow-[0_1px_0_#c4c8ca]">
+          <p className="tls-header tw:pb-8 tw:font-bold u-textColor--primary">
             Configure the cluster
           </p>
         </div>
       )}
-      <div className="flex1 tw-mb-10 tw-mt-8 tw-flex tw-flex-col tw-gap-2 card-bg">
+      <div className="flex1 tw:mb-10 tw:mt-8 tw:flex tw:flex-col tw:gap-2 card-bg">
         <p className="flex-auto u-fontSize--larger u-fontWeight--bold u-textColor--primary">
           Node{isMultiNodeEnabled ? "s" : ""}
         </p>
-        <div className="tw-flex tw-items-center">
+        <div className="tw:flex tw:items-center">
           {" "}
           {isMultiNodeEnabled && !Utilities.isInitialAppInstall(app) && (
-            <div className="tw-flex tw-gap-6">
+            <div className="tw:flex tw:gap-6">
               <p>
                 View the nodes in your cluster, generate commands to add nodes
                 to the cluster, and view workloads running on each node.
@@ -569,7 +569,7 @@ const EmbeddedClusterManagement = ({
             Utilities.sessionRolesHasOneOf([rbacRoles.CLUSTER_ADMIN]) &&
             !Utilities.isInitialAppInstall(app) && (
               <button
-                className="btn primary tw-ml-auto tw-w-fit tw-h-fit"
+                className="btn primary tw:ml-auto tw:w-fit tw:h-fit"
                 onClick={onAddNodeClick}
               >
                 Add node
@@ -577,7 +577,7 @@ const EmbeddedClusterManagement = ({
             )}
         </div>
         {isMultiNodeEnabled && Utilities.isInitialAppInstall(app) && (
-          <div className="tw-flex tw-flex-col">
+          <div className="tw:flex tw:flex-col">
             <AddNodeInstructions />
             <AddNodeCommands />
           </div>
@@ -585,12 +585,12 @@ const EmbeddedClusterManagement = ({
 
         <div className="flex1 u-overflow--auto card-item">
           {nodesLoading && (
-            <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-gray-500 tw-font-semibold">
+            <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-gray-500 tw:font-semibold">
               Loading nodes...
             </p>
           )}
           {!nodesData && nodesError && (
-            <p className="tw-text-base tw-w-full tw-text-center tw-py-4 tw-text-pink-500 tw-font-semibold">
+            <p className="tw:text-base tw:w-full tw:text-center tw:py-4 tw:text-pink-500 tw:font-semibold">
               {nodesError?.message}
             </p>
           )}
@@ -643,7 +643,7 @@ const EmbeddedClusterManagement = ({
         </div>
         {fromLicenseFlow && (
           <button
-            className="btn primary tw-w-fit tw-ml-auto tw-mt-4"
+            className="btn primary tw:w-fit tw:ml-auto tw:mt-4"
             onClick={() => onContinueClick()}
           >
             Continue
