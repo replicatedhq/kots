@@ -459,7 +459,7 @@ class AirgapRegistrySettings extends Component<Props, State> {
     // Pushing images in airgap mode is not supported yet
     const disableRegistryFields = app?.isAirgap && !isReadOnly;
 
-    let testStatusText = "";
+    let testStatusText;
     if (testInProgress) {
       testStatusText = "Testing...";
     } else if (lastSync) {

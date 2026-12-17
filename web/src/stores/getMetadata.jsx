@@ -14,7 +14,7 @@ async function getMetadata({
     });
     return await res.json();
   } catch (err) {
-    throw Error(err);
+    throw Error(err, { cause: err });
   }
 }
 

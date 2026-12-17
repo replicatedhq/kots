@@ -25,9 +25,9 @@ async function getApps({
 
     return apps;
   } catch (err) {
-    if (err instanceof Error) throw Error(err.message);
+    if (err instanceof Error) throw Error(err.message, { cause: err });
 
-    throw Error("Failed to fetch apps");
+    throw Error("Failed to fetch apps", { cause: err });
   }
 }
 
