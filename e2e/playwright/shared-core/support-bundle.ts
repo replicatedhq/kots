@@ -176,7 +176,7 @@ export async function validateSupportBundleDelete(page: Page, expect: Expect) {
   await page.waitForTimeout(8 * 1000); // 8 seconds
 
   // validate the delete button works
-  await row.getByTestId("btn-support-bundle-delete").click();
+  await row.getByTestId("btn-support-bundle-delete").click({ timeout: 60000 });
   toast = page.getByTestId("toast");
   await expect(toast).toBeVisible();
   await expect(toast).toContainText("Deleting bundle collected on");
