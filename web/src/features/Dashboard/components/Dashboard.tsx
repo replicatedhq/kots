@@ -32,13 +32,10 @@ import {
   ResourceStates,
   Version,
 } from "@types";
-import {
-  UpdateStatusResponse,
-  useUpdateDownloadStatus,
-} from "../api/getUpdateDownloadStatus";
+import { useUpdateDownloadStatus } from "../api/getUpdateDownloadStatus";
 import { useAppDownstream } from "../api/getAppDownstream";
 import { useAirgapConfig } from "../api/getAirgapConfig";
-import { Updates, useCheckForUpdates } from "../api/getUpdates";
+import { useCheckForUpdates } from "../api/getUpdates";
 
 const COMMON_ERRORS = {
   "HTTP 401": "Registry credentials are invalid",
@@ -176,26 +173,33 @@ const Dashboard = (props: Props) => {
 
   const timer = useRef<NodeJS.Timeout[]>([]);
 
-  const onAppDownstreamSuccess = (data: Downstream) => {
-    setState({ downstream: data });
+  const {
+    data: appDownstreamResponse,
+    error: appDownstreamError,
+    refetch: refetchAppDownstream,
+  } = useAppDownstream();
+
+  useEffect(() => {
+    if (appDownstreamResponse === undefined) {
+      return;
+    }
+    setState({ downstream: appDownstreamResponse });
     const timerId = setTimeout(() => {
       refreshAppData();
     }, 2000);
     timer.current.push(timerId);
-  };
+  }, [appDownstreamResponse]);
 
-  const onAppDownstreamError = (data: { message: string }) => {
+  useEffect(() => {
+    if (!appDownstreamError) {
+      return;
+    }
     setState({
       loadingApp: false,
-      gettingAppErrMsg: data.message,
+      gettingAppErrMsg: appDownstreamError.message,
       displayErrorModal: true,
     });
-  };
-
-  const { refetch: refetchAppDownstream } = useAppDownstream(
-    onAppDownstreamSuccess,
-    onAppDownstreamError
-  );
+  }, [appDownstreamError]);
 
   const setWatchState = (newAppState: App) => {
     setState({
@@ -217,7 +221,17 @@ const Dashboard = (props: Props) => {
     isSlowLoading: isSlowLoadingLicense,
   } = useLicenseWithIntercept();
 
-  const onUpdateDownloadStatusSuccess = (data: UpdateStatusResponse) => {
+  const {
+    data: updateDownloadStatusResponse,
+    error: updateDownloadStatusError,
+    refetch: refetchUpdateDownloadStatus,
+  } = useUpdateDownloadStatus(isBundleUploading);
+
+  useEffect(() => {
+    if (updateDownloadStatusResponse === undefined) {
+      return;
+    }
+    const data = updateDownloadStatusResponse;
     setState({
       checkingForUpdateError: data.status === "failed",
       checkingForUpdates: data.status === "running",
@@ -229,10 +243,10 @@ const Dashboard = (props: Props) => {
       updateCallback();
     }
     refetchAppDownstream();
-  };
+  }, [updateDownloadStatusResponse]);
 
-  const onUpdateDownloadStatusError = (data: Error) => {
-    if (showUpgradeStatusModal) {
+  useEffect(() => {
+    if (!updateDownloadStatusError || showUpgradeStatusModal) {
       // if an upgrade is in progress, we don't want to show an error
       return;
     }
@@ -240,15 +254,9 @@ const Dashboard = (props: Props) => {
     setState({
       checkingForUpdates: false,
       checkingForUpdateError: true,
-      checkingUpdateMessage: data.message,
+      checkingUpdateMessage: updateDownloadStatusError.message,
     });
-  };
-
-  const { refetch: refetchUpdateDownloadStatus } = useUpdateDownloadStatus(
-    onUpdateDownloadStatusSuccess,
-    onUpdateDownloadStatusError,
-    isBundleUploading
-  );
+  }, [updateDownloadStatusError]);
 
   useEffect(() => {
     if (!licenseWithInterceptResponse) {
@@ -477,16 +485,21 @@ const Dashboard = (props: Props) => {
 
   const { appStatus } = state.dashboard;
 
-  const onAirgapConfigSuccess = (simultaneousUploads: number) => {
+  const { data: airgapConfigResponse, refetch: getAirgapConfig } =
+    useAirgapConfig();
+
+  useEffect(() => {
+    if (airgapConfigResponse === undefined || !app) {
+      return;
+    }
     airgapUploader.current = new AirgapUploader(
       true,
       app.slug,
       onDropBundle,
-      simultaneousUploads
+      airgapConfigResponse
     );
-  };
+  }, [airgapConfigResponse]);
 
-  const { refetch: getAirgapConfig } = useAirgapConfig(onAirgapConfigSuccess);
 
   const {
     data: selectedAppClusterDashboardResponse,
@@ -574,7 +587,17 @@ const Dashboard = (props: Props) => {
     };
   }, []);
 
-  const onSuccess = (response: Updates) => {
+  const {
+    data: checkForUpdatesResponse,
+    error: checkForUpdatesError,
+    refetch: checkForUpdates,
+  } = useCheckForUpdates();
+
+  useEffect(() => {
+    if (checkForUpdatesResponse === undefined) {
+      return;
+    }
+    const response = checkForUpdatesResponse;
     if (response.availableUpdates === 0) {
       setState({
         checkingForUpdates: false,
@@ -589,10 +612,10 @@ const Dashboard = (props: Props) => {
       refetchUpdateDownloadStatus();
       setState({ checkingForUpdates: true });
     }
-  };
+  }, [checkForUpdatesResponse]);
 
-  const onError = (err: Error) => {
-    if (showUpgradeStatusModal) {
+  useEffect(() => {
+    if (!checkForUpdatesError || showUpgradeStatusModal) {
       // if an upgrade is in progress, we don't want to show an error
       return;
     }
@@ -600,13 +623,12 @@ const Dashboard = (props: Props) => {
     setState({
       checkingForUpdateError: true,
       checkingForUpdates: false,
-      checkingUpdateMessage: err?.message
-        ? err?.message
+      checkingUpdateMessage: checkForUpdatesError?.message
+        ? checkForUpdatesError?.message
         : "There was an error checking for updates.",
     });
     getAppLicense();
-  };
-  const { refetch: checkForUpdates } = useCheckForUpdates(onSuccess, onError);
+  }, [checkForUpdatesError]);
 
   const onCheckForUpdates = async () => {
     setState({

@@ -24,20 +24,17 @@ export const getAppDownstream = async (
   return appResponse.downstream;
 };
 
-export const useAppDownstream = (
-  onSuccess: (data: Downstream) => void,
-  onError: (data: { message: string }) => void
-) => {
+export const useAppDownstream = () => {
   const selectedApp = useSelectedApp();
   return useQuery({
     queryFn: () => getAppDownstream(selectedApp?.slug || ""),
     queryKey: ["getAppDownstream"],
-    onError,
-    onSuccess,
-    refetchInterval: (downstream) =>
-      downstream && !isAwaitingResults(downstream?.pendingVersions)
+    refetchInterval: (query) => {
+      const downstream = query.state.data as Downstream | null | undefined;
+      return downstream && !isAwaitingResults(downstream?.pendingVersions)
         ? false
-        : 2000,
+        : 2000;
+    },
   });
 };
 

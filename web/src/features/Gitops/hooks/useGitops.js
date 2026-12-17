@@ -32,5 +32,8 @@ async function getGitops({
 }
 
 export default function useGitops() {
-  return useQuery(["gitops"], () => getGitops());
+  return useQuery({
+    queryKey: ["gitops"],
+    queryFn: () => getGitops(),
+  });
 }

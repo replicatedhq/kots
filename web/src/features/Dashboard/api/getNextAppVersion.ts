@@ -34,14 +34,12 @@ export const getNextAppVersion = async (appSlug: string) => {
 
 export const useNextAppVersion = () => {
   const selectedApp = useSelectedApp();
-  return useQuery(
-    ["getNextAppVersion", selectedApp?.slug],
-    () => getNextAppVersion(selectedApp?.slug || ""),
-    {
-      /// might want to disable the fetch on window focus for this one
-      refetchInterval: 5000,
-    }
-  );
+  return useQuery({
+    queryKey: ["getNextAppVersion", selectedApp?.slug],
+    queryFn: () => getNextAppVersion(selectedApp?.slug || ""),
+    /// might want to disable the fetch on window focus for this one
+    refetchInterval: 5000,
+  });
 };
 
 export default { useNextAppVersion };

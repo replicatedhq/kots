@@ -111,19 +111,14 @@ export function usePreflightResults({
     },
     queryKey,
     enabled,
-    onError: (err: Error) => {
-      console.log(err);
+    refetchInterval: (query) => {
+      const response = query.state.data as PreflightResponse | undefined;
+      if (!response) return null;
 
-      setRefetchCount(0);
-    },
-    refetchInterval: (preflightCheck: PreflightCheck | undefined) => {
-      if (!preflightCheck) return null;
+      const pollForUpdates = shouldPollPreflightResults(response);
+      if (!pollForUpdates) setRefetchCount(0);
 
-      const refetchInterval = preflightCheck.pollForUpdates ? 1000 : false;
-
-      if (!refetchInterval) setRefetchCount(0);
-
-      return refetchInterval;
+      return pollForUpdates ? 1000 : false;
     },
     select: (response: PreflightResponse) =>
       flattenPreflightResponse({ response, refetchCount }),

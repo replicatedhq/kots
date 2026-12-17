@@ -1,4 +1,3 @@
-import { SnapshotSettings } from "@types";
 import { useQuery } from "@tanstack/react-query";
 
 const getSnapshotSettings = async () => {
@@ -19,15 +18,10 @@ const getSnapshotSettings = async () => {
   return response;
 };
 
-export const useSnapshotSettings = (
-  onSuccess: (data: SnapshotSettings) => void,
-  onError: (error: Error) => void
-) => {
+export const useSnapshotSettings = () => {
   return useQuery({
     queryFn: () => getSnapshotSettings(),
     queryKey: ["getSnapshotSettings"],
-    onSuccess,
-    onError,
   });
 };
 
