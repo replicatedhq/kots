@@ -9,7 +9,7 @@ import (
 	"github.com/schemahero/schemahero/pkg/database/interfaces"
 	postgreslib "github.com/schemahero/schemahero/plugins/postgres/lib"
 	rqlitelib "github.com/schemahero/schemahero/plugins/rqlite/lib"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
 // As of schemahero v0.25 the DB drivers live in separate go-plugin modules and

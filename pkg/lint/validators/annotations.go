@@ -8,7 +8,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/lint/types"
 	kotsoperatortypes "github.com/replicatedhq/kots/pkg/operator/types"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 	"k8s.io/client-go/util/jsonpath"
 )
 
