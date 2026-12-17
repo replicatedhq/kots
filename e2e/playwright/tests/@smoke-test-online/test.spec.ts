@@ -41,10 +41,10 @@ test("smoke test onine", async ({ page }) => {
   await expect(page.locator(".ConfigureUpdatesModal")).toContainText("At 12:00 AM, only on Sunday");
   await page.getByRole("button", { name: "Update", exact: true }).click();
   await expect(page.getByText("Automatically check for updates", { exact: true })).not.toBeVisible();
-  await page.locator('svg.icons.clickable[data-tip="View release notes"]').click();
+  await page.locator('svg.icons.clickable[data-tooltip-content="View release notes"]').click();
   await expect(page.getByLabel("Release Notes").getByRole("paragraph")).toContainText("release notes - updates");
   await page.getByRole("button", { name: "Close" }).click();
-  await page.locator('span[data-tip="View deploy logs"]').click();
+  await page.locator('span[data-tooltip-content="View deploy logs"]').click();
   await validateDeployLogs(page, expect);
   await page.getByRole("link", { name: "Version history" }).click();
   await expect(page.locator(".currentVersion--wrapper")).toContainText("Sequence 0");
@@ -58,7 +58,7 @@ test("smoke test onine", async ({ page }) => {
   await expect(page.locator("label")).toContainText("Enable automatic deployment");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Automatically check for updates", { exact: true })).not.toBeVisible();
-  await page.locator('span[data-tip="View deploy logs"]').first().click();
+  await page.locator('span[data-tooltip-content="View deploy logs"]').first().click();
   await validateDeployLogs(page, expect);
   await page.getByRole("link", { name: "Config", exact: true }).click();
   await expect(page.locator("h3")).toContainText("My Example Config");
@@ -178,7 +178,7 @@ test("smoke test onine", async ({ page }) => {
   await expect(page.locator(".view-lines")).toContainText("level=info");
   await page.getByRole("button", { name: "Ok, got it!" }).click();
   await page.getByRole("link", { name: "Full Snapshots (Instance)", exact: true }).click();
-  await page.locator('svg.icons.clickable[data-tip="Restore from this backup"]').click();
+  await page.locator('svg.icons.clickable[data-tooltip-content="Restore from this backup"]').click();
   await expect(page.getByLabel("Modal")).toContainText("Restore from backup");
   await expect(page.getByLabel("Modal")).toContainText("Admin Console & application");
   await expect(page.getByLabel("Modal")).toContainText("Application & metadata only");
