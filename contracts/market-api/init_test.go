@@ -1,15 +1,17 @@
 package replicated_app
 
 import (
+	"fmt"
 	"os"
 	"path"
 	"testing"
 
-	"github.com/pact-foundation/pact-go/dsl"
+	"github.com/pact-foundation/pact-go/v2/consumer"
+	"github.com/pact-foundation/pact-go/v2/log"
 )
 
 var (
-	pact dsl.Pact
+	pact *consumer.V2HTTPMockProvider
 )
 
 func TestMain(m *testing.M) {
@@ -18,20 +20,22 @@ func TestMain(m *testing.M) {
 	pactDir := path.Join(dir, "..", "..", "pacts", "consumer")
 	logDir := path.Join(dir, "..", "..", "pact_logs")
 
-	pact = dsl.Pact{
+	if err := log.SetLogLevel("DEBUG"); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to set pact log level: %v\n", err)
+		os.Exit(1)
+	}
+
+	mockProvider, err := consumer.NewV2Pact(consumer.MockHTTPProviderConfig{
 		Consumer: "kots",
 		Provider: "market-api",
 		LogDir:   logDir,
 		PactDir:  pactDir,
-		LogLevel: "debug",
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to create pact mock provider: %v\n", err)
+		os.Exit(1)
 	}
+	pact = mockProvider
 
-	pact.Setup(true)
-
-	code := m.Run()
-
-	pact.WritePact()
-	pact.Teardown()
-
-	os.Exit(code)
+	os.Exit(m.Run())
 }
