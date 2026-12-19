@@ -31,7 +31,7 @@ runs:
         pattern: securebuild-melange-rsa-pub-*
         merge-multiple: true
 
-    - uses: chainguard-images/actions/apko-publish@v1.0.42
+    - uses: chainguard-images/actions/apko-publish@v1.0.43
       with:
         config: ${{ inputs.config }}
         archs: amd64,arm64
