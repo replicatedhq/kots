@@ -58,7 +58,7 @@ require (
 	github.com/replicatedhq/embedded-cluster/kinds v1.15.1-0.20260917192845-cc570e6bbd56
 	github.com/replicatedhq/kotskinds v0.1.0
 	github.com/replicatedhq/kurlkinds v1.5.0
-	github.com/replicatedhq/troubleshoot v0.135.0
+	github.com/replicatedhq/troubleshoot v0.135.1
 	github.com/robfig/cron v1.2.0
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/rqlite/gorqlite v0.0.0-20260504155303-50d445fd0ab9
