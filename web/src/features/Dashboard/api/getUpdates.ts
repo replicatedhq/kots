@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelectedApp } from "@features/App";
 
 interface UpdateResponse {
@@ -53,13 +53,22 @@ const makeUpdatesResponse = (response: UpdateResponse): Updates => {
 // update name later
 export const useCheckForUpdates = () => {
   const selectedApp = useSelectedApp();
-  return useQuery({
+  const queryClient = useQueryClient();
+  const queryKey = ["getCheckForUpdates"];
+
+  const queryResult = useQuery({
     queryFn: () => getCheckForUpdates(selectedApp?.slug || ""),
-    queryKey: ["getCheckForUpdates"],
+    queryKey,
     enabled: false,
     select: (data) => makeUpdatesResponse(data),
     refetchOnWindowFocus: false,
   });
+  // Expose the per-fetch sequence id (see useAppDownstream for rationale).
+  const queryState = queryClient.getQueryState(queryKey);
+  return {
+    ...queryResult,
+    dataUpdateCount: queryState?.dataUpdateCount ?? 0,
+  };
 };
 
 export default { useCheckForUpdates };

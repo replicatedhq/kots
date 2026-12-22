@@ -126,22 +126,23 @@ export function usePreflightResults({
   });
 
   // v4's query-level onError logged poll failures and reset the progress-bar
-  // counter; v5 removed those callbacks, so key on the error's timestamp
-  // instead. The ref is initialized to the mount-time timestamp so an error
-  // cached from before this mount is not replayed.
-  const lastHandledErrorAt = useRef<number>(result.errorUpdatedAt);
+  // counter; v5 removed those callbacks, so key on the error's update count
+  // instead. The ref is initialized to the mount-time count so an error cached
+  // from before this mount is not replayed; counts are monotonic per-failure
+  // counters and never coalesce failures in the same millisecond.
+  const lastHandledErrorCount = useRef<number>(result.errorUpdateCount);
 
   useEffect(() => {
     if (!result.error) {
       return;
     }
-    if (result.errorUpdatedAt === lastHandledErrorAt.current) {
+    if (result.errorUpdateCount === lastHandledErrorCount.current) {
       return;
     }
-    lastHandledErrorAt.current = result.errorUpdatedAt;
+    lastHandledErrorCount.current = result.errorUpdateCount;
     console.log(result.error);
     setRefetchCount(0);
-  }, [result.error, result.errorUpdatedAt]);
+  }, [result.error, result.errorUpdateCount]);
 
   return result;
 }

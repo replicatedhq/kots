@@ -160,13 +160,14 @@ export const DashboardSnapshotsCard = (props: Props) => {
 
   const {
     data: snapshotSettings,
-    dataUpdatedAt: snapshotSettingsUpdatedAt,
+    dataUpdateCount: snapshotSettingsUpdateCount,
     error: snapshotSettingsError,
   } = useSnapshotSettings();
 
   // Applies the settings when data first arrives (on mount, cached or fresh)
-  // and again on every completed fetch: dataUpdatedAt advances per fetch even
-  // when structural sharing keeps the data reference identical.
+  // and again on every completed fetch: dataUpdateCount is a monotonic
+  // per-fetch counter, so it advances even when structural sharing keeps the
+  // data reference identical and never coalesces same-millisecond fetches.
   useEffect(() => {
     if (snapshotSettings === undefined) {
       return;
@@ -179,7 +180,7 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
 
     setCurrentProvider(snapshotSettings);
-  }, [snapshotSettings, snapshotSettingsUpdatedAt]);
+  }, [snapshotSettings, snapshotSettingsUpdateCount]);
   useEffect(() => {
     if (!snapshotSettingsError) {
       return;

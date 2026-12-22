@@ -175,35 +175,38 @@ const Dashboard = (props: Props) => {
 
   const {
     data: appDownstreamResponse,
-    dataUpdatedAt: appDownstreamUpdatedAt,
+    dataUpdateCount: appDownstreamUpdateCount,
     error: appDownstreamError,
-    errorUpdatedAt: appDownstreamErrorUpdatedAt,
+    errorUpdateCount: appDownstreamErrorUpdateCount,
     refetch: refetchAppDownstream,
   } = useAppDownstream();
 
-  // v4 onSuccess/onError ran only after an actual fetch. These effects are
-  // keyed on the query's update timestamps with a ref captured at mount, so
-  // cached results from a previous Dashboard visit (which carry the old
-  // timestamp) are skipped and only fresh fetch results trigger side effects.
-  const lastHandledAppDownstreamAt = useRef<number>(appDownstreamUpdatedAt);
+  // v4 fired onSuccess per actual fetch, but the first render with data
+  // (cached from a previous visit) must still seed downstream state and start
+  // the refresh timer, so the success guard starts at -1 to let that initial
+  // render through. Update counts are monotonic per-fetch counters, so unlike
+  // timestamps they never coalesce fetches finishing in the same millisecond.
+  const lastHandledAppDownstreamCount = useRef<number>(-1);
 
   useEffect(() => {
     if (appDownstreamResponse === undefined) {
       return;
     }
-    if (appDownstreamUpdatedAt === lastHandledAppDownstreamAt.current) {
+    if (appDownstreamUpdateCount === lastHandledAppDownstreamCount.current) {
       return;
     }
-    lastHandledAppDownstreamAt.current = appDownstreamUpdatedAt;
+    lastHandledAppDownstreamCount.current = appDownstreamUpdateCount;
     setState({ downstream: appDownstreamResponse });
     const timerId = setTimeout(() => {
       refreshAppData();
     }, 2000);
     timer.current.push(timerId);
-  }, [appDownstreamResponse, appDownstreamUpdatedAt]);
+  }, [appDownstreamResponse, appDownstreamUpdateCount]);
 
-  const lastHandledAppDownstreamErrorAt = useRef<number>(
-    appDownstreamErrorUpdatedAt
+  // v4 onError ran only after an actual fetch, so an error cached from a
+  // previous visit is skipped: the ref is initialized to the mount-time count.
+  const lastHandledAppDownstreamErrorCount = useRef<number>(
+    appDownstreamErrorUpdateCount
   );
 
   useEffect(() => {
@@ -211,17 +214,18 @@ const Dashboard = (props: Props) => {
       return;
     }
     if (
-      appDownstreamErrorUpdatedAt === lastHandledAppDownstreamErrorAt.current
+      appDownstreamErrorUpdateCount ===
+      lastHandledAppDownstreamErrorCount.current
     ) {
       return;
     }
-    lastHandledAppDownstreamErrorAt.current = appDownstreamErrorUpdatedAt;
+    lastHandledAppDownstreamErrorCount.current = appDownstreamErrorUpdateCount;
     setState({
       loadingApp: false,
       gettingAppErrMsg: appDownstreamError.message,
       displayErrorModal: true,
     });
-  }, [appDownstreamError, appDownstreamErrorUpdatedAt]);
+  }, [appDownstreamError, appDownstreamErrorUpdateCount]);
 
   const setWatchState = (newAppState: App) => {
     setState({
@@ -245,15 +249,18 @@ const Dashboard = (props: Props) => {
 
   const {
     data: updateDownloadStatusResponse,
-    dataUpdatedAt: updateDownloadStatusUpdatedAt,
+    dataUpdateCount: updateDownloadStatusUpdateCount,
     error: updateDownloadStatusError,
-    errorUpdatedAt: updateDownloadStatusErrorUpdatedAt,
+    errorUpdateCount: updateDownloadStatusErrorUpdateCount,
     refetch: refetchUpdateDownloadStatus,
   } = useUpdateDownloadStatus(isBundleUploading);
 
-  // Same mount-cached-result guard as the appDownstream effects above.
-  const lastHandledUpdateDownloadStatusAt = useRef<number>(
-    updateDownloadStatusUpdatedAt
+  // v4 fired these callbacks only after an actual fetch, so results cached
+  // from a previous visit are skipped: the refs are initialized to the
+  // mount-time counts. Counts are monotonic per-fetch counters, so fetches
+  // finishing in the same millisecond are never coalesced.
+  const lastHandledUpdateDownloadStatusCount = useRef<number>(
+    updateDownloadStatusUpdateCount
   );
 
   useEffect(() => {
@@ -261,11 +268,13 @@ const Dashboard = (props: Props) => {
       return;
     }
     if (
-      updateDownloadStatusUpdatedAt === lastHandledUpdateDownloadStatusAt.current
+      updateDownloadStatusUpdateCount ===
+      lastHandledUpdateDownloadStatusCount.current
     ) {
       return;
     }
-    lastHandledUpdateDownloadStatusAt.current = updateDownloadStatusUpdatedAt;
+    lastHandledUpdateDownloadStatusCount.current =
+      updateDownloadStatusUpdateCount;
     const data = updateDownloadStatusResponse;
     setState({
       checkingForUpdateError: data.status === "failed",
@@ -278,10 +287,10 @@ const Dashboard = (props: Props) => {
       updateCallback();
     }
     refetchAppDownstream();
-  }, [updateDownloadStatusResponse, updateDownloadStatusUpdatedAt]);
+  }, [updateDownloadStatusResponse, updateDownloadStatusUpdateCount]);
 
-  const lastHandledUpdateDownloadStatusErrorAt = useRef<number>(
-    updateDownloadStatusErrorUpdatedAt
+  const lastHandledUpdateDownloadStatusErrorCount = useRef<number>(
+    updateDownloadStatusErrorUpdateCount
   );
 
   useEffect(() => {
@@ -292,13 +301,13 @@ const Dashboard = (props: Props) => {
       return;
     }
     if (
-      updateDownloadStatusErrorUpdatedAt ===
-      lastHandledUpdateDownloadStatusErrorAt.current
+      updateDownloadStatusErrorUpdateCount ===
+      lastHandledUpdateDownloadStatusErrorCount.current
     ) {
       return;
     }
-    lastHandledUpdateDownloadStatusErrorAt.current =
-      updateDownloadStatusErrorUpdatedAt;
+    lastHandledUpdateDownloadStatusErrorCount.current =
+      updateDownloadStatusErrorUpdateCount;
 
     setState({
       checkingForUpdates: false,
@@ -307,7 +316,7 @@ const Dashboard = (props: Props) => {
     });
   }, [
     updateDownloadStatusError,
-    updateDownloadStatusErrorUpdatedAt,
+    updateDownloadStatusErrorUpdateCount,
     showUpgradeStatusModal,
   ]);
 
@@ -642,25 +651,30 @@ const Dashboard = (props: Props) => {
 
   const {
     data: checkForUpdatesResponse,
-    dataUpdatedAt: checkForUpdatesUpdatedAt,
+    dataUpdateCount: checkForUpdatesUpdateCount,
     error: checkForUpdatesError,
-    errorUpdatedAt: checkForUpdatesErrorUpdatedAt,
+    errorUpdateCount: checkForUpdatesErrorUpdateCount,
     refetch: checkForUpdates,
   } = useCheckForUpdates();
 
-  // Same mount-cached-result guard as the effects above; dataUpdatedAt also
-  // advances when structural sharing keeps the data reference identical, so
-  // every completed check fires exactly once, even byte-identical responses.
-  const lastHandledCheckForUpdatesAt = useRef<number>(checkForUpdatesUpdatedAt);
+  // v4 fired these callbacks only after an actual check the user initiated,
+  // so results cached from a previous visit are skipped: the refs start at
+  // the mount-time counts. Counts also advance when structural sharing keeps
+  // the data reference identical, and never coalesce same-millisecond fetches.
+  const lastHandledCheckForUpdatesCount = useRef<number>(
+    checkForUpdatesUpdateCount
+  );
 
   useEffect(() => {
     if (checkForUpdatesResponse === undefined) {
       return;
     }
-    if (checkForUpdatesUpdatedAt === lastHandledCheckForUpdatesAt.current) {
+    if (
+      checkForUpdatesUpdateCount === lastHandledCheckForUpdatesCount.current
+    ) {
       return;
     }
-    lastHandledCheckForUpdatesAt.current = checkForUpdatesUpdatedAt;
+    lastHandledCheckForUpdatesCount.current = checkForUpdatesUpdateCount;
     const response = checkForUpdatesResponse;
     if (response.availableUpdates === 0) {
       setState({
@@ -676,10 +690,10 @@ const Dashboard = (props: Props) => {
       refetchUpdateDownloadStatus();
       setState({ checkingForUpdates: true });
     }
-  }, [checkForUpdatesResponse, checkForUpdatesUpdatedAt]);
+  }, [checkForUpdatesResponse, checkForUpdatesUpdateCount]);
 
-  const lastHandledCheckForUpdatesErrorAt = useRef<number>(
-    checkForUpdatesErrorUpdatedAt
+  const lastHandledCheckForUpdatesErrorCount = useRef<number>(
+    checkForUpdatesErrorUpdateCount
   );
 
   useEffect(() => {
@@ -690,12 +704,13 @@ const Dashboard = (props: Props) => {
       return;
     }
     if (
-      checkForUpdatesErrorUpdatedAt ===
-      lastHandledCheckForUpdatesErrorAt.current
+      checkForUpdatesErrorUpdateCount ===
+      lastHandledCheckForUpdatesErrorCount.current
     ) {
       return;
     }
-    lastHandledCheckForUpdatesErrorAt.current = checkForUpdatesErrorUpdatedAt;
+    lastHandledCheckForUpdatesErrorCount.current =
+      checkForUpdatesErrorUpdateCount;
 
     setState({
       checkingForUpdateError: true,
@@ -707,7 +722,7 @@ const Dashboard = (props: Props) => {
     getAppLicense();
   }, [
     checkForUpdatesError,
-    checkForUpdatesErrorUpdatedAt,
+    checkForUpdatesErrorUpdateCount,
     showUpgradeStatusModal,
   ]);
 

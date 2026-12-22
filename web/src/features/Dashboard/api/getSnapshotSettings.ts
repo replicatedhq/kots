@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const getSnapshotSettings = async () => {
   const res = await fetch(`${process.env.API_ENDPOINT}/snapshots/settings`, {
@@ -19,10 +19,19 @@ const getSnapshotSettings = async () => {
 };
 
 export const useSnapshotSettings = () => {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const queryKey = ["getSnapshotSettings"];
+
+  const queryResult = useQuery({
     queryFn: () => getSnapshotSettings(),
-    queryKey: ["getSnapshotSettings"],
+    queryKey,
   });
+  // Expose the per-fetch sequence id (see useAppDownstream for rationale).
+  const queryState = queryClient.getQueryState(queryKey);
+  return {
+    ...queryResult,
+    dataUpdateCount: queryState?.dataUpdateCount ?? 0,
+  };
 };
 
 export default { useSnapshotSettings };
