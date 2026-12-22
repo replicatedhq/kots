@@ -1311,14 +1311,14 @@
   dependencies:
     "@formatjs/fast-memoize" "3.1.8"
 
-"@grafana/data@^13.4.0":
-  version "13.4.0"
-  resolved "https://registry.yarnpkg.com/@grafana/data/-/data-13.4.0.tgz#e4ed611c3327a714e80e7cbd317b90b32843ffbc"
-  integrity sha512-aVBqGF5pzmetmnm10oSyckjfJ8dwqDoTe4FiH9aZl4dHiDZTelOPI4eE2LZQc0/mrD2U6o+gVzh2bpr/ciJ/Aw==
+"@grafana/data@^13.4.1":
+  version "13.4.1"
+  resolved "https://registry.yarnpkg.com/@grafana/data/-/data-13.4.1.tgz#48e5ee162b9cbd66c394b8092d4344e12949885a"
+  integrity sha512-WjoCS6db5zSJypZ4FXILsLokRTsm3oaZ5ITCPDs3lbedYVDAr1bArJaAt7Np+o3K3Ha03VTv3/OujbsjUNajnA==
   dependencies:
     "@braintree/sanitize-url" "^7.0.1"
-    "@grafana/i18n" "13.4.0"
-    "@grafana/schema" "13.4.0"
+    "@grafana/i18n" "13.4.1"
+    "@grafana/schema" "13.4.1"
     "@leeoniya/ufuzzy" "^1.0.19"
     "@react-hookz/web" "^26.0.0"
     "@types/d3-interpolate" "^3.0.0"
@@ -1344,10 +1344,10 @@
     xss "^1.0.14"
     zod "^4.3.0"
 
-"@grafana/i18n@13.4.0":
-  version "13.4.0"
-  resolved "https://registry.yarnpkg.com/@grafana/i18n/-/i18n-13.4.0.tgz#2c80f9ffddfca5f63f70f375f5010c72415d4ca2"
-  integrity sha512-J24llt+f5J9xQJOoGglMvhbcz4/aoQ25ZVHUpuGFirLHmwEn6CjHMTy7vp3EVdIRh4zNMrm+OjOabXIctonBWQ==
+"@grafana/i18n@13.4.1":
+  version "13.4.1"
+  resolved "https://registry.yarnpkg.com/@grafana/i18n/-/i18n-13.4.1.tgz#51552571b7c95c64839d4ab2d413aa00710ce55a"
+  integrity sha512-L1jspWZToIXknB44lJDsQ9dLXjrDOD9oHQdIu4yriIboZYOJT8lQWAM7NTOM9tixIQT3nlN0HH4YD5x5rvb33w==
   dependencies:
     "@formatjs/intl-durationformat" "^0.13.0"
     "@typescript-eslint/utils" "^8.33.1"
@@ -1358,10 +1358,10 @@
     micro-memoize "^5.0.0"
     react-i18next "^18.0.0"
 
-"@grafana/schema@13.4.0":
-  version "13.4.0"
-  resolved "https://registry.yarnpkg.com/@grafana/schema/-/schema-13.4.0.tgz#e6a5019c080e99266ffadeda12e0e175d9308739"
-  integrity sha512-OVgOYKH4o6eG0+dj8Ea3VZ91DUVSwYu0KS0b7UwCFUlw4zllkqQ6JasOm+Kuo63EHe053vsIJBKZjZ82IWLCXQ==
+"@grafana/schema@13.4.1":
+  version "13.4.1"
+  resolved "https://registry.yarnpkg.com/@grafana/schema/-/schema-13.4.1.tgz#5a9cb956d7613a78e3a561ca803f54de8192c3b9"
+  integrity sha512-IdAVkOqs5j5oUpAlpQZO/ikVVozv3ynZ9N6M9JM2seGSddAxogvQTJKk9spolXFC6+JYXUQrFsQ0mCs4RQCnaA==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"
@@ -4046,10 +4046,10 @@ cosmiconfig@^9.0.0:
     js-yaml "^4.1.0"
     parse-json "^5.2.0"
 
-cronstrue@^3.69.0:
-  version "3.69.0"
-  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.69.0.tgz#b3e63c178c99b0557207ce6afda5e2c22aa61609"
-  integrity sha512-zn3jLjOzRZFiFRJTZpHqAoipzFDHo5VzvU3bUnfuh5DeKGk6LHzjYwyAoIz42FC4X/vi7C/26UDRrg1k588Xcg==
+cronstrue@^3.71.0:
+  version "3.71.0"
+  resolved "https://registry.yarnpkg.com/cronstrue/-/cronstrue-3.71.0.tgz#68fcbbae9e1ea5ee1a4deaa3e1518f1655cb3e0e"
+  integrity sha512-tcpiy342wbrjgXy0l6V5tq/B/H19yoDaCiiWKZfhmkeD2Zp9DrSCP2EEr67le310V8Skwo2PQI7Yat6y5jqMIw==
 
 cross-spawn@^7.0.3, cross-spawn@^7.0.6:
   version "7.0.6"
@@ -6651,10 +6651,10 @@ js-yaml@^3.13.1, js-yaml@^4.1.0, js-yaml@^4.3.1, js-yaml@^4.3.2:
   dependencies:
     argparse "^2.0.1"
 
-js-yaml@^5.6.0:
-  version "5.6.0"
-  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-5.6.0.tgz#e17aa1605da9959a9e04b758a721eaeae2730c15"
-  integrity sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==
+js-yaml@^5.6.1:
+  version "5.6.1"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-5.6.1.tgz#9e6607e8d61fbcb0a4570a57972ec15cdf16d3ae"
+  integrity sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==
   dependencies:
     argparse "^3.0.3"
 
@@ -9629,10 +9629,10 @@ webpack-dev-middleware@^8.8.0:
   optionalDependencies:
     ws "^8.18.3"
 
-webpack-dev-server@^6.4.0:
-  version "6.4.0"
-  resolved "https://registry.yarnpkg.com/webpack-dev-server/-/webpack-dev-server-6.4.0.tgz#72444e8bbb285a08506a9e8f596b33da98f9f552"
-  integrity sha512-UEaFXSrSUEhWuAxYGTKOQmnuKaZzqP1VHGd7ke7gO2XRdu6CVcl1CxWyGom/E70GCwtNuEOtPkMaAjiTx9wRnw==
+webpack-dev-server@^6.4.1:
+  version "6.4.1"
+  resolved "https://registry.yarnpkg.com/webpack-dev-server/-/webpack-dev-server-6.4.1.tgz#787e0ed794e1f29dfa7b499e234292850f7cfd42"
+  integrity sha512-cycVsA9I8ngkyA53HP3kM9oHnOP6XCxkiiNHNI59IMqfrHjM8Y6FC+8n74fXAeC4uErs5+aZetho7Ii+6MBYvQ==
   dependencies:
     "@types/connect-history-api-fallback" "^1.5.4"
     "@types/express" "^5.0.6"
