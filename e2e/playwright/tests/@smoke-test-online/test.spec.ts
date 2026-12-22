@@ -8,7 +8,7 @@ import {
 import { execSync } from 'child_process';
 
 test("smoke test onine", async ({ page }) => {
-  test.setTimeout(5 * 60 * 1000); // 5 minutes
+  test.setTimeout(10 * 60 * 1000); // 10 minutes; the two sequential 120s ttl.sh rewrite waits below can push a slow EKS/arm64 run past 5 minutes
   await login(page);
   await uploadLicense(page, expect);
   await airgapOnlineInstall(page, expect);
