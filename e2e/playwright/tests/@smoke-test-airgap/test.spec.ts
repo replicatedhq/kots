@@ -86,21 +86,26 @@ async function dashboardAirgapUpdate(page: Page, expect: Expect) {
 }
 
 async function validateConfigureUpdate(page: Page, expect: Expect) {
-  await page.goto("/app/airgap-smoke-test/config/1");
+  // The SPA's load event can exceed the 30s goto default on slow runners;
+  // domcontentloaded fires once the document parses, and the 30s content
+  // assertions below gate actual readiness instead of the load event.
+  await page.goto("/app/airgap-smoke-test/config/1", { waitUntil: "domcontentloaded", timeout: 60000 });
   let group = page.getByTestId("config-group-example_settings");
   let inputGroup = group.locator("#example_config_required_2-group");
+  // Slow renders can delay any card in this block, not just the first title;
+  // every assertion here shares the same 30s budget.
   await expect(inputGroup.locator(".card-item-title")).toContainText("Another Required Example (without default value)", { timeout: 30000 });
-  await expect(inputGroup.locator(".card-item-title .required")).toContainText("Required");
+  await expect(inputGroup.locator(".card-item-title .required")).toContainText("Required", { timeout: 30000 });
   await inputGroup.getByRole("textbox").click();
   await inputGroup.getByRole("textbox").fill("some other value");
   group = page.getByTestId("config-group-ports");
-  await expect(group.locator("h3.card-item-title")).toContainText("Ports");
+  await expect(group.locator("h3.card-item-title")).toContainText("Ports", { timeout: 30000 });
   inputGroup = group.locator("#serviceport-group");
-  await expect(inputGroup.locator(".card-item-title").first()).toContainText("Service Port");
+  await expect(inputGroup.locator(".card-item-title").first()).toContainText("Service Port", { timeout: 30000 });
   await inputGroup.getByRole("textbox").first().click();
   await inputGroup.getByRole("textbox").first().fill("80");
   await inputGroup.getByTestId("link-add-another").click();
-  await expect(inputGroup.locator(".card-item-title").nth(1)).toContainText("Service Port");
+  await expect(inputGroup.locator(".card-item-title").nth(1)).toContainText("Service Port", { timeout: 30000 });
   await inputGroup.getByRole("textbox").nth(1).click();
   await inputGroup.getByRole("textbox").nth(1).fill("443");
   await page.getByTestId("btn-save-config").click();
