@@ -12,7 +12,7 @@ import {
 } from '../shared';
 
 test('min kots version', async ({ page }) => {
-  test.setTimeout(20 * 60 * 1000); // 20 minutes
+  test.setTimeout(30 * 60 * 1000); // 30 minutes; the three airgap bundle transfers plus a 6 minute update wait can exceed 20 on a slow runner
 
   await login(page);
   await uploadLicense(page, expect);
@@ -63,7 +63,10 @@ const validateAirgapUpdateRestrictive = async (page: Page, expect: Expect) => {
   await airgapUpdate(page, expect, '/tmp/app.airgap');
 
   const errorMessage = airgapUpdateErrorMessage(page);
-  await expect(errorMessage).toContainText("requires");
-  await expect(errorMessage).toContainText("Upgrade KOTS");
-  await expect(errorMessage).toContainText(constants.RESTRICTIVE_MIN_KOTS_VERSION);
+  // The ~33MB resumable upload behind airgapUpdate can take minutes on slow
+  // CI runner networks (observed 2026-12-22, when the 5s default expired with
+  // the upload still in flight); 6 minutes matches the target-kots-version fix.
+  await expect(errorMessage).toContainText("requires", { timeout: 6 * 60 * 1000 }); // 6 minutes
+  await expect(errorMessage).toContainText("Upgrade KOTS", { timeout: 6 * 60 * 1000 });
+  await expect(errorMessage).toContainText(constants.RESTRICTIVE_MIN_KOTS_VERSION, { timeout: 6 * 60 * 1000 });
 };
