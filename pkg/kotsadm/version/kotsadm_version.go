@@ -26,6 +26,14 @@ func KotsadmTag(registryConfig types.RegistryConfig) string {
 }
 
 func KotsadmTagForVersionString(kotsVersion string) string {
+	// semver/v3's NewVersion rejects untrimmed input, so whitespace-padded
+	// versions already fall back to "alpha"; trim explicitly and treat any
+	// change as invalid so the docker tag below can never be built from an
+	// untrimmed string, whatever the parser tolerates internally.
+	if trimmed := strings.TrimSpace(kotsVersion); trimmed != kotsVersion {
+		return "alpha"
+	}
+
 	version, err := semver.NewVersion(kotsVersion)
 	if err != nil {
 		return "alpha"

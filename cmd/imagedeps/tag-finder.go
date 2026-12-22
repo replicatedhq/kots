@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"path"
 	"regexp"
@@ -192,7 +193,12 @@ func getLatestTagFromRegistry(imageUri string, getTags getTagsFn, match filterFn
 			normalized := rNormalize.ReplaceAllString(tag, "-r.$1")
 			v, err := semver.NewVersion(normalized)
 			if err != nil {
-				return "", fmt.Errorf("parse semver %q: %w", tag, err)
+				// semver/v3 is stricter than the v1 this lookup migrated from,
+				// so a registry tag list can contain forms v3 rejects. Skip the
+				// unparseable tag instead of failing the whole lookup; the
+				// remaining valid tags still determine the latest release.
+				log.Printf("skipping unparseable tag %q for %s: %v", tag, imageUri, err)
+				continue
 			}
 			versions = append(versions, tagVersion{original: tag, parsed: v})
 		}
