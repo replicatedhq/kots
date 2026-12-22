@@ -8301,10 +8301,10 @@ react-side-effect@^2.1.0:
   resolved "https://registry.yarnpkg.com/react-side-effect/-/react-side-effect-2.1.2.tgz#dc6345b9e8f9906dc2eeb68700b615e0b4fe752a"
   integrity sha512-PVjOcvVOyIILrYoyGEpDN3vmYNLdy1CajSFNt4TDsVQC5KpTijDvWVoR+/7Rz2xT978D8/ZtFceXxzsPwZEDvw==
 
-react-tooltip@^6.0.13:
-  version "6.0.13"
-  resolved "https://registry.yarnpkg.com/react-tooltip/-/react-tooltip-6.0.13.tgz#2cb377e8fdb619d3c3e37161dacb46908132dc8a"
-  integrity sha512-s3ysSiI8X2ulPQdEWkGSdW3k9fQJa01oH9p33yFHXjzmksEoTiOPaquIkRgrfAQp7c3PweUFlKcFPi32QwB6HA==
+react-tooltip@^6.0.14:
+  version "6.0.14"
+  resolved "https://registry.yarnpkg.com/react-tooltip/-/react-tooltip-6.0.14.tgz#a2cd86671214cd0057782f6f9be6f143bc4d16c9"
+  integrity sha512-8R8f7pIxNZuN2spKtV2AyaKawl0FCYkJJdlNzrxuOpFnaXbAhOktqBre+VwoDnkGomzzWRhAQy5ndLREfpNxbg==
   dependencies:
     "@floating-ui/dom" "^1.7.6"
     clsx "2.1.1"
