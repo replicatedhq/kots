@@ -24,20 +24,33 @@ func ValidateAnnotations(specFiles types.SpecFiles) ([]types.LintExpression, err
 	for _, spec := range separatedSpecFiles {
 		var doc map[string]interface{}
 		if err := yaml.Unmarshal([]byte(spec.Content), &doc); err != nil {
-			return nil, errors.Wrap(err, "failed to unmarshal spec content")
+			// yaml.v3 rejects duplicate mapping keys that yaml.v2 silently
+			// accepted (last key wins). Report the file as invalid YAML,
+			// consistent with the ValidateYAML rule, instead of aborting the
+			// whole lint run.
+			lintExpressions = append(lintExpressions, types.LintExpression{
+				Rule:    "invalid-yaml",
+				Type:    "error",
+				Path:    spec.Path,
+				Message: err.Error(),
+			})
+			continue
 		}
 
-		metadata, ok := doc["metadata"].(map[interface{}]interface{})
+		// yaml.v3 decodes nested mappings as map[string]interface{} where
+		// yaml.v2 used map[interface{}]interface{}; the assertions must match
+		// v3 or the validator silently skips every spec.
+		metadata, ok := doc["metadata"].(map[string]interface{})
 		if !ok {
 			continue
 		}
-		annotations, ok := metadata["annotations"].(map[interface{}]interface{})
+		annotations, ok := metadata["annotations"].(map[string]interface{})
 		if !ok {
 			continue
 		}
 		for k, v := range annotations {
-			// convert the key and value to strings
-			key, value := fmt.Sprintf("%v", k), fmt.Sprintf("%v", v)
+			// convert the value to a string; keys are strings under yaml.v3
+			key, value := k, fmt.Sprintf("%v", v)
 			switch key {
 			case kotsoperatortypes.CreationPhaseAnnotation, kotsoperatortypes.DeletionPhaseAnnotation:
 				// check that the value is a parsable integer between -9999 and 9999

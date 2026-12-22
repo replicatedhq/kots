@@ -1,6 +1,7 @@
 package print
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -52,10 +53,26 @@ func printLintJSON(result *types.LintResult) error {
 	return nil
 }
 
+// marshalLintYAML renders the lint result with the indentation yaml.v2 used;
+// yaml.v3's encoder defaults to 4 spaces, which changes the `--output yaml`
+// layout for golden files and scripts that parse it.
+func marshalLintYAML(result *types.LintResult) ([]byte, error) {
+	var buf bytes.Buffer
+	encoder := yaml.NewEncoder(&buf)
+	encoder.SetIndent(2)
+	if err := encoder.Encode(result); err != nil {
+		return nil, errors.Wrap(err, "failed to marshal YAML")
+	}
+	if err := encoder.Close(); err != nil {
+		return nil, errors.Wrap(err, "failed to marshal YAML")
+	}
+	return buf.Bytes(), nil
+}
+
 func printLintYAML(result *types.LintResult) error {
-	output, err := yaml.Marshal(result)
+	output, err := marshalLintYAML(result)
 	if err != nil {
-		return errors.Wrap(err, "failed to marshal YAML")
+		return err
 	}
 	fmt.Println(string(output))
 	return nil
