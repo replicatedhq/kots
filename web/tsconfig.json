@@ -25,15 +25,14 @@
     // "module": "commonjs", /* Specify what module code is generated. */
     "rootDir": "./src" /* Specify the root folder within your source files. */,
     // "moduleResolution": "node",                       /* Specify how TypeScript looks up a file from a given module specifier. */
-    "baseUrl": "./" /* Specify the base directory to resolve non-relative module names. */,
     "paths": {
-      "@components/*": ["src/components/*"],
-      "@features/*": ["src/features/*"],
-      "@stores/*": ["src/stores/*"],
-      "@types": ["src/types/index"],
-      "@utils": ["src/utilities/index"],
-      "handlebars": ["handlebars/dist/handlebars.js"],
-      "@src/*": ["src/*"]
+      "@components/*": ["./src/components/*"],
+      "@features/*": ["./src/features/*"],
+      "@stores/*": ["./src/stores/*"],
+      "@types": ["./src/types/index"],
+      "@utils": ["./src/utilities/index"],
+      "handlebars": ["./handlebars/dist/handlebars.js"],
+      "@src/*": ["./src/*"]
     } /* Specify a set of entries that re-map imports to additional lookup locations. */,
     // "rootDirs": [],                                   /* Allow multiple folders to be treated as one when resolving modules. */
     // "typeRoots": [],                                  /* Specify multiple folders that act like './node_modules/@types'. */
@@ -99,14 +98,14 @@
     /* Completeness */
     // "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
     "skipLibCheck": true, /* Skip type checking all .d.ts files. */
-    "target": "es5", // Specify ECMAScript target version
+    "target": "es2022", // Specify ECMAScript target version (es5 was removed in TS 6/7)
     "lib": ["dom", "dom.iterable", "esnext"], // List of library files to be included in the compilation
     "allowJs": true, // Allow JavaScript files to be compiled
     "esModuleInterop": true, // Disables namespace imports (import * as fs from "fs") and enables CJS/AMD/UMD style imports (import fs from "fs")
     "allowSyntheticDefaultImports": true, // Allow default imports from modules with no default export
     "forceConsistentCasingInFileNames": true, // Disallow inconsistently-cased references to the same file.
     "module": "esnext", // Specify module code generation
-    "moduleResolution": "node", // Resolve modules using Node.js style
+    "moduleResolution": "bundler", // Resolve modules using the bundler algorithm (node10 was removed in TS 6/7)
     "isolatedModules": true, // Unconditionally emit imports for unresolved files
     "resolveJsonModule": true, // Include modules imported with .json extension
     "noEmit": true, // Do not emit output (meaning do not compile code, only perform type checking)
@@ -116,7 +115,10 @@
     "noUnusedLocals": true, // Report errors on unused locals
     "noUnusedParameters": true, // Report errors on unused parameters
     "incremental": true, // Enable incremental compilation by reading/writing information from prior compilations to a file on disk
-    "noFallthroughCasesInSwitch": true // Report errors for fallthrough cases in switch statement
+    "noFallthroughCasesInSwitch": true, // Report errors for fallthrough cases in switch statement
+    "strict": false, // TS 7 defaults this to true; keep the non-strict checking this codebase compiles under
+    "types": ["*"], // TS 7 defaults this to []; restore automatic inclusion of all @types packages
+    "noUncheckedSideEffectImports": false // TS 7 defaults this to true; scss/polyfill side-effect imports have no declarations
   },
   "include": [
     "src/**/*", // *** The files TypeScript should type check ***
