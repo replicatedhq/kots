@@ -11,7 +11,7 @@ import {
 } from "../shared";
 
 test("smoke test airgap", async ({ page }) => {
-  test.setTimeout(20 * 60 * 1000); // 20 minutes
+  test.setTimeout(30 * 60 * 1000); // 30 minutes; a slow runner can spend 6 on the airgap upload wait alone
 
   await login(page);
   await uploadLicense(page, expect);

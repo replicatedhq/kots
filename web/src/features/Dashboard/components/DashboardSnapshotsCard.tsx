@@ -7,7 +7,6 @@ import InlineDropdown from "@src/components/shared/InlineDropdown";
 import SnapshotDifferencesModal from "@src/components/modals/SnapshotDifferencesModal";
 import Icon from "@src/components/Icon";
 import { App, SnapshotSettings } from "@types";
-import { usePrevious } from "@src/hooks/usePrevious";
 import { useCreateSnapshot } from "../api/createSnapshot";
 import { useSnapshotSettings } from "../api/getSnapshotSettings";
 import { Utilities } from "@src/utilities/utilities";
@@ -159,8 +158,15 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
   };
 
-  const { data: snapshotSettings, error: snapshotSettingsError } =
-    useSnapshotSettings();
+  const {
+    data: snapshotSettings,
+    dataUpdatedAt: snapshotSettingsUpdatedAt,
+    error: snapshotSettingsError,
+  } = useSnapshotSettings();
+
+  // Applies the settings when data first arrives (on mount, cached or fresh)
+  // and again on every completed fetch: dataUpdatedAt advances per fetch even
+  // when structural sharing keeps the data reference identical.
   useEffect(() => {
     if (snapshotSettings === undefined) {
       return;
@@ -173,7 +179,7 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
 
     setCurrentProvider(snapshotSettings);
-  }, [snapshotSettings]);
+  }, [snapshotSettings, snapshotSettingsUpdatedAt]);
   useEffect(() => {
     if (!snapshotSettingsError) {
       return;
@@ -184,7 +190,6 @@ export const DashboardSnapshotsCard = (props: Props) => {
       snapshotSettingsErrMsg: snapshotSettingsError.message,
     });
   }, [snapshotSettingsError]);
-  const previousSnapshotSettings = usePrevious(snapshotSettings);
 
   const onCreateSnapshotSuccess = (data: {
     success?: boolean;
@@ -220,11 +225,6 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
   };
 
-  useEffect(() => {
-    if (snapshotSettings !== previousSnapshotSettings && snapshotSettings) {
-      setCurrentProvider(snapshotSettings);
-    }
-  }, []);
   /// useEffects /////
 
   return (

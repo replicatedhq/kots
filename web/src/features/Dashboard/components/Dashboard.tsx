@@ -175,31 +175,53 @@ const Dashboard = (props: Props) => {
 
   const {
     data: appDownstreamResponse,
+    dataUpdatedAt: appDownstreamUpdatedAt,
     error: appDownstreamError,
+    errorUpdatedAt: appDownstreamErrorUpdatedAt,
     refetch: refetchAppDownstream,
   } = useAppDownstream();
+
+  // v4 onSuccess/onError ran only after an actual fetch. These effects are
+  // keyed on the query's update timestamps with a ref captured at mount, so
+  // cached results from a previous Dashboard visit (which carry the old
+  // timestamp) are skipped and only fresh fetch results trigger side effects.
+  const lastHandledAppDownstreamAt = useRef<number>(appDownstreamUpdatedAt);
 
   useEffect(() => {
     if (appDownstreamResponse === undefined) {
       return;
     }
+    if (appDownstreamUpdatedAt === lastHandledAppDownstreamAt.current) {
+      return;
+    }
+    lastHandledAppDownstreamAt.current = appDownstreamUpdatedAt;
     setState({ downstream: appDownstreamResponse });
     const timerId = setTimeout(() => {
       refreshAppData();
     }, 2000);
     timer.current.push(timerId);
-  }, [appDownstreamResponse]);
+  }, [appDownstreamResponse, appDownstreamUpdatedAt]);
+
+  const lastHandledAppDownstreamErrorAt = useRef<number>(
+    appDownstreamErrorUpdatedAt
+  );
 
   useEffect(() => {
     if (!appDownstreamError) {
       return;
     }
+    if (
+      appDownstreamErrorUpdatedAt === lastHandledAppDownstreamErrorAt.current
+    ) {
+      return;
+    }
+    lastHandledAppDownstreamErrorAt.current = appDownstreamErrorUpdatedAt;
     setState({
       loadingApp: false,
       gettingAppErrMsg: appDownstreamError.message,
       displayErrorModal: true,
     });
-  }, [appDownstreamError]);
+  }, [appDownstreamError, appDownstreamErrorUpdatedAt]);
 
   const setWatchState = (newAppState: App) => {
     setState({
@@ -223,14 +245,27 @@ const Dashboard = (props: Props) => {
 
   const {
     data: updateDownloadStatusResponse,
+    dataUpdatedAt: updateDownloadStatusUpdatedAt,
     error: updateDownloadStatusError,
+    errorUpdatedAt: updateDownloadStatusErrorUpdatedAt,
     refetch: refetchUpdateDownloadStatus,
   } = useUpdateDownloadStatus(isBundleUploading);
+
+  // Same mount-cached-result guard as the appDownstream effects above.
+  const lastHandledUpdateDownloadStatusAt = useRef<number>(
+    updateDownloadStatusUpdatedAt
+  );
 
   useEffect(() => {
     if (updateDownloadStatusResponse === undefined) {
       return;
     }
+    if (
+      updateDownloadStatusUpdatedAt === lastHandledUpdateDownloadStatusAt.current
+    ) {
+      return;
+    }
+    lastHandledUpdateDownloadStatusAt.current = updateDownloadStatusUpdatedAt;
     const data = updateDownloadStatusResponse;
     setState({
       checkingForUpdateError: data.status === "failed",
@@ -243,20 +278,38 @@ const Dashboard = (props: Props) => {
       updateCallback();
     }
     refetchAppDownstream();
-  }, [updateDownloadStatusResponse]);
+  }, [updateDownloadStatusResponse, updateDownloadStatusUpdatedAt]);
+
+  const lastHandledUpdateDownloadStatusErrorAt = useRef<number>(
+    updateDownloadStatusErrorUpdatedAt
+  );
 
   useEffect(() => {
     if (!updateDownloadStatusError || showUpgradeStatusModal) {
-      // if an upgrade is in progress, we don't want to show an error
+      // if an upgrade is in progress, we don't want to show an error;
+      // showUpgradeStatusModal is a dependency so an error that arrived while
+      // the modal was open is shown once the modal closes
       return;
     }
+    if (
+      updateDownloadStatusErrorUpdatedAt ===
+      lastHandledUpdateDownloadStatusErrorAt.current
+    ) {
+      return;
+    }
+    lastHandledUpdateDownloadStatusErrorAt.current =
+      updateDownloadStatusErrorUpdatedAt;
 
     setState({
       checkingForUpdates: false,
       checkingForUpdateError: true,
       checkingUpdateMessage: updateDownloadStatusError.message,
     });
-  }, [updateDownloadStatusError]);
+  }, [
+    updateDownloadStatusError,
+    updateDownloadStatusErrorUpdatedAt,
+    showUpgradeStatusModal,
+  ]);
 
   useEffect(() => {
     if (!licenseWithInterceptResponse) {
@@ -589,14 +642,25 @@ const Dashboard = (props: Props) => {
 
   const {
     data: checkForUpdatesResponse,
+    dataUpdatedAt: checkForUpdatesUpdatedAt,
     error: checkForUpdatesError,
+    errorUpdatedAt: checkForUpdatesErrorUpdatedAt,
     refetch: checkForUpdates,
   } = useCheckForUpdates();
+
+  // Same mount-cached-result guard as the effects above; dataUpdatedAt also
+  // advances when structural sharing keeps the data reference identical, so
+  // every completed check fires exactly once, even byte-identical responses.
+  const lastHandledCheckForUpdatesAt = useRef<number>(checkForUpdatesUpdatedAt);
 
   useEffect(() => {
     if (checkForUpdatesResponse === undefined) {
       return;
     }
+    if (checkForUpdatesUpdatedAt === lastHandledCheckForUpdatesAt.current) {
+      return;
+    }
+    lastHandledCheckForUpdatesAt.current = checkForUpdatesUpdatedAt;
     const response = checkForUpdatesResponse;
     if (response.availableUpdates === 0) {
       setState({
@@ -612,13 +676,26 @@ const Dashboard = (props: Props) => {
       refetchUpdateDownloadStatus();
       setState({ checkingForUpdates: true });
     }
-  }, [checkForUpdatesResponse]);
+  }, [checkForUpdatesResponse, checkForUpdatesUpdatedAt]);
+
+  const lastHandledCheckForUpdatesErrorAt = useRef<number>(
+    checkForUpdatesErrorUpdatedAt
+  );
 
   useEffect(() => {
     if (!checkForUpdatesError || showUpgradeStatusModal) {
-      // if an upgrade is in progress, we don't want to show an error
+      // if an upgrade is in progress, we don't want to show an error;
+      // showUpgradeStatusModal is a dependency so an error that arrived while
+      // the modal was open is shown once the modal closes
       return;
     }
+    if (
+      checkForUpdatesErrorUpdatedAt ===
+      lastHandledCheckForUpdatesErrorAt.current
+    ) {
+      return;
+    }
+    lastHandledCheckForUpdatesErrorAt.current = checkForUpdatesErrorUpdatedAt;
 
     setState({
       checkingForUpdateError: true,
@@ -628,7 +705,11 @@ const Dashboard = (props: Props) => {
         : "There was an error checking for updates.",
     });
     getAppLicense();
-  }, [checkForUpdatesError]);
+  }, [
+    checkForUpdatesError,
+    checkForUpdatesErrorUpdatedAt,
+    showUpgradeStatusModal,
+  ]);
 
   const onCheckForUpdates = async () => {
     setState({

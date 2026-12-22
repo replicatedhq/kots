@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { PreflightCheck, PreflightResponse, getPreflightDisplayResults, shouldPollPreflightResults } from "../types";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 async function getPreflightResult(url: string): Promise<PreflightResponse> {
   const jsonResponse = await fetch(url, {
@@ -103,7 +103,7 @@ export function usePreflightResults({
   // this is for the progress bar
   const [refetchCount, setRefetchCount] = useState(0);
 
-  return useQuery({
+  const result = useQuery({
     queryFn: () => {
       setRefetchCount(refetchCount + 1);
 
@@ -124,4 +124,24 @@ export function usePreflightResults({
       flattenPreflightResponse({ response, refetchCount }),
     staleTime,
   });
+
+  // v4's query-level onError logged poll failures and reset the progress-bar
+  // counter; v5 removed those callbacks, so key on the error's timestamp
+  // instead. The ref is initialized to the mount-time timestamp so an error
+  // cached from before this mount is not replayed.
+  const lastHandledErrorAt = useRef<number>(result.errorUpdatedAt);
+
+  useEffect(() => {
+    if (!result.error) {
+      return;
+    }
+    if (result.errorUpdatedAt === lastHandledErrorAt.current) {
+      return;
+    }
+    lastHandledErrorAt.current = result.errorUpdatedAt;
+    console.log(result.error);
+    setRefetchCount(0);
+  }, [result.error, result.errorUpdatedAt]);
+
+  return result;
 }
