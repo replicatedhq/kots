@@ -1,0 +1,21 @@
+go.mod
+  s_1666be699b84a8::t_ae7c9fa299c8e1 61
+go.sum
+  s_1666be699b84a8::t_83a1169c1b77d9 1148-1149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df683c60ea7cb47a4e2cd039224a614b68796f78",
+  "prompts": {},
+  "sessions": {
+    "s_1666be699b84a8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a260c7-5148-79e3-babf-64b3bdf6fedd",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
