@@ -29,7 +29,7 @@ const ConfigDropdown = (props) => {
     <ConfigWrapper
       id={`${props.name}-group`}
       className={`field-type-dropdown`}
-      marginTop={hidden || props.affix ? "0" : "15px"}
+      $marginTop={hidden || props.affix ? "0" : "15px"}
       hidden={hidden}
     >
       {props.title !== "" ? (

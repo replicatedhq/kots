@@ -46,7 +46,7 @@ export default class ConfigSelectOne extends Component {
       <ConfigWrapper
         id={`${this.props.name}-group`}
         className={`field-type-select-one`}
-        marginTop={hidden || this.props.affix ? "0" : "15px"}
+        $marginTop={hidden || this.props.affix ? "0" : "15px"}
         hidden={hidden}
         order={setOrder(this.props.index, this.props.affix)}
       >

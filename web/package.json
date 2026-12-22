@@ -39,7 +39,6 @@
     "@types/react-modal": "^3.16.3",
     "@types/react-select": "^5.0.1",
     "@types/react-vis": "^1.11.15",
-    "@types/styled-components": "^5.1.26",
     "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.69.0",
     "assert": "^2.1.0",
