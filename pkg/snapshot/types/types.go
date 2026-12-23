@@ -31,10 +31,11 @@ type StoreAzure struct {
 }
 
 type StoreOther struct {
-	Region          string `json:"region"`
-	AccessKeyID     string `json:"accessKeyID"`
-	SecretAccessKey string `json:"secretAccessKey"` // added for unmarshaling, redacted on marshaling
-	Endpoint        string `json:"endpoint"`
+	DisableChecksums bool   `json:"-"`
+	Region           string `json:"region"`
+	AccessKeyID      string `json:"accessKeyID"`
+	SecretAccessKey  string `json:"secretAccessKey"` // added for unmarshaling, redacted on marshaling
+	Endpoint         string `json:"endpoint"`
 }
 
 type StoreInternal struct {
