@@ -29,6 +29,39 @@ import (
 	kbclientfake "sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
+func TestOtherS3Checksums(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		existing map[string]string
+		disable  *bool
+		wantOff  bool
+	}{
+		{"new location uses plugin default", nil, nil, false},
+		{"disable on restore", nil, pointer.Bool(true), true},
+		{"preserve absent", map[string]string{}, nil, false},
+		{"preserve empty on save", map[string]string{"checksumAlgorithm": ""}, nil, true},
+		{"drop unsupported algorithm", map[string]string{"checksumAlgorithm": "CRC32"}, nil, false},
+		{"restore plugin default", map[string]string{"checksumAlgorithm": ""}, pointer.Bool(false), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var existing *types.Store
+			if tc.existing != nil {
+				existing = &types.Store{Other: otherS3FromConfig(tc.existing)}
+			}
+			store, _, err := buildNewStore(t.Context(), nil, existing, ConfigureStoreOptions{
+				Other:              &types.StoreOther{Endpoint: "https://s3.example.com", Region: "us-east-1", AccessKeyID: "test", SecretAccessKey: "test"},
+				DisableS3Checksums: tc.disable,
+			})
+			require.NoError(t, err)
+			config := otherS3Config(store.Other)
+			value, present := config["checksumAlgorithm"]
+			require.Equal(t, tc.wantOff, present)
+			require.Empty(t, value)
+			require.Equal(t, "https://s3.example.com", config["s3Url"])
+		})
+	}
+}
+
 func Test_updateExistingStore(t *testing.T) {
 	type updateExistingStoreArgs struct {
 		context       context.Context

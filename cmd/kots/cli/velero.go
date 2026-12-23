@@ -339,6 +339,7 @@ func VeleroConfigureAmazonS3InstanceRoleCmd() *cobra.Command {
 }
 
 func VeleroConfigureOtherS3Cmd() *cobra.Command {
+	var disableChecksums bool
 	cmd := &cobra.Command{
 		Use:           "configure-other-s3",
 		Short:         "Configure snapshots to use an external s3 compatible storage",
@@ -420,6 +421,9 @@ func VeleroConfigureOtherS3Cmd() *cobra.Command {
 				ValidateUsingAPod: true,
 				CACertData:        caCertData,
 			}
+			if cmd.Flags().Changed("disable-checksums") {
+				configureStoreOptions.DisableS3Checksums = &disableChecksums
+			}
 			_, err = snapshot.ConfigureStore(cmd.Context(), configureStoreOptions)
 			if err != nil {
 				return errors.Wrap(err, "failed to configure store")
@@ -437,6 +441,7 @@ func VeleroConfigureOtherS3Cmd() *cobra.Command {
 	cmd.Flags().String("access-key-id", "", "the access key id to use for accessing the bucket (required)")
 	cmd.Flags().String("secret-access-key", "", "the secret access key to use for accessing the bucket (required)")
 	cmd.Flags().String("endpoint", "", "the s3 endpoint. (e.g. http://some-other-s3-endpoint, required)")
+	cmd.Flags().BoolVar(&disableChecksums, "disable-checksums", false, "Disable upload checksums for S3-compatible stores that reject them. Omit to preserve the current setting or set to false to restore the default.")
 	cmd.Flags().String("cacert", "", "file containing a certificate bundle to use when verifying TLS connections to the object store.")
 	cmd.Flags().Bool("skip-validation", false, "skip the validation of the s3 endpoint/bucket")
 
