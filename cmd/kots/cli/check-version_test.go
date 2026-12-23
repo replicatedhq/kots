@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/replicatedhq/kots/pkg/logger"
@@ -54,7 +55,13 @@ func TestCompareVersions(t *testing.T) {
 		buf := bytes.NewBuffer(nil)
 		log := logger.NewCLILogger(buf)
 
-		_ = CompareVersions(test.cliVersion, test.apiVersion, log)
+		err := CompareVersions(test.cliVersion, test.apiVersion, log)
+
+		if test.expectWarning && !errors.Is(err, errVersionMismatch) {
+			t.Errorf("expected version mismatch error for cli version %s and api version %s, got %v", test.cliVersion, test.apiVersion, err)
+		} else if !test.expectWarning && errors.Is(err, errVersionMismatch) {
+			t.Errorf("did not expect version mismatch error for cli version %s and api version %s, got %v", test.cliVersion, test.apiVersion, err)
+		}
 
 		output := buf.Bytes()
 
