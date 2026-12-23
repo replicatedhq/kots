@@ -1,0 +1,28 @@
+pkg/snapshot/types/types.go
+  s_6a3a1510bfac52::t_14a8a57ac27d65 34-38
+pkg/snapshot/store.go
+  s_6a3a1510bfac52::t_614d3e87b57c8a 78-79,1080,1084,1087-1088,1090-1091
+  s_6a3a1510bfac52::t_d75be87429010b 303-305,500,1019-1028,1085-1086,1089,1092
+  s_6a3a1510bfac52::t_05208b2d478d06 80,1029-1030,1093-1094
+cmd/kots/cli/velero.go
+  s_6a3a1510bfac52::t_d75be87429010b 342,424-426,444
+pkg/snapshot/store_test.go
+  s_6a3a1510bfac52::t_71b629a5843c1e 52
+  s_6a3a1510bfac52::t_614d3e87b57c8a 32-51,53-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a808ca702bc94ca3cda4b956741ab5bad396c05d",
+  "prompts": {},
+  "sessions": {
+    "s_6a3a1510bfac52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e81-3ba7-7712-b0ad-9ac96d5a1945",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
