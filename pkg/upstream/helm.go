@@ -16,6 +16,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/archiveutil"
 	"github.com/replicatedhq/kots/pkg/kotsutil"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/upstream/types"
 	"github.com/replicatedhq/kots/pkg/util"
 	"go.yaml.in/yaml/v3"
@@ -365,25 +366,26 @@ func buildReplicatedValues(u *types.Upstream, options types.WriteOptions) (map[s
 		replicatedValues["clusterRole"] = "kotsadm-role"
 	}
 
-	replicatedValues["extraEnv"] = []struct {
-		Name  string `yaml:"name"`
-		Value string `yaml:"value"`
-	}{
-		{
-			Name:  "HTTP_PROXY",
-			Value: options.HTTPProxyEnvValue,
-		},
-		{
-			Name:  "HTTPS_PROXY",
-			Value: options.HTTPSProxyEnvValue,
-		},
-		{
-			Name:  "NO_PROXY",
-			Value: options.NoProxyEnvValue,
-		},
+	// Helm values are also saved in the version archive. Only the operator
+	// writes the Secret, after rendering has resolved the SDK namespace.
+	replicatedValues["extraEnv"] = []map[string]any{
+		proxyEnv("HTTP_PROXY", options.HTTPProxyEnvValue),
+		proxyEnv("HTTPS_PROXY", options.HTTPSProxyEnvValue),
+		proxyEnv("NO_PROXY", options.NoProxyEnvValue),
 	}
 
 	return replicatedValues, nil
+}
+
+func proxyEnv(name, value string) map[string]any {
+	env := proxy.Env(name, value)
+	if env.ValueFrom == nil {
+		return map[string]any{"name": name, "value": value}
+	}
+	ref := env.ValueFrom.SecretKeyRef
+	return map[string]any{"name": name, "valueFrom": map[string]any{
+		"secretKeyRef": map[string]string{"name": ref.Name, "key": ref.Key},
+	}}
 }
 
 func addGlobalReplicatedValues(doc *yaml.Node, u *types.Upstream, options types.WriteOptions) error {

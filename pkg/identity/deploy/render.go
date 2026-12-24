@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/client-go/kubernetes/scheme"
 )
@@ -79,6 +80,15 @@ func Render(ctx context.Context, options Options) (map[string][]byte, error) {
 	deployment, err := deploymentResource(issuerURL, configChecksum, options)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get deployment resource")
+	}
+	// App identity manifests are also included in View files.
+	for i := range deployment.Spec.Template.Spec.Containers {
+		env := deployment.Spec.Template.Spec.Containers[i].Env
+		for j, e := range env {
+			if e.ValueFrom == nil {
+				env[j] = proxy.Env(e.Name, e.Value)
+			}
+		}
 	}
 	buf = bytes.NewBuffer(nil)
 	if err := s.Encode(deployment, buf); err != nil {

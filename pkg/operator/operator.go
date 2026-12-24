@@ -379,7 +379,7 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	}
 	base64EncodedManifests := base64.StdEncoding.EncodeToString(renderedManifests)
 
-	v1beta1ChartsArchive, _, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
+	v1beta1ChartsArchive, chartFiles, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to get rendered charts archive")
 	}
@@ -450,6 +450,14 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 
 	o.client.ApplyNamespacesInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces, imagePullSecrets)
 	o.client.ApplyHooksInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces)
+
+	helmFiles, err := apparchive.GetRenderedV1Beta2FileMap(deployedVersionArchive, downstreams.Name)
+	if err != nil {
+		return false, errors.Wrap(err, "read rendered helm charts for proxy configuration")
+	}
+	if err := ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, chartFiles, helmFiles); err != nil {
+		return false, errors.Wrap(err, "prepare application proxy credentials")
+	}
 
 	deployArgs := operatortypes.DeployAppArgs{
 		AppID:                        app.ID,
