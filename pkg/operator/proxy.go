@@ -22,10 +22,16 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
+const proxyVersionAnnotation = "replicated.com/proxy-version"
+
+type proxyConsumer struct {
+	namespace, name, version string
+}
+
 // Locate consumers in the final manifests. An SDK can be aliased, installed
 // via either HelmChart API, or override the namespace of the parent chart.
 // Never fan out credentials to the application's additional namespaces.
-func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, charts ...map[string][]byte) error {
+func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, charts ...map[string][]byte) ([]proxyConsumer, error) {
 	consumers := map[string][]string{}
 	collect := func(data []byte) error {
 		if !bytes.Contains(data, []byte(proxy.SecretName)) {
@@ -58,27 +64,39 @@ func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlu
 		return nil
 	}
 	if err := collect(manifests); err != nil {
-		return err
+		return nil, err
 	}
 	for _, files := range charts {
 		for _, file := range files {
 			if err := collect(file); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
+	var pending []proxyConsumer
 	for ns, names := range consumers {
 		secret, err := ensureProxySecret(ctx, client, ns, proxyValue("HTTP_PROXY"), proxyValue("HTTPS_PROXY"))
 		if err != nil {
-			return fmt.Errorf("configure proxy in %s: %w", ns, err)
+			return nil, fmt.Errorf("configure proxy in %s: %w", ns, err)
 		}
 		for _, name := range names {
-			if err := refreshProxyEnv(ctx, client, appSlug, ns, name, secret.ResourceVersion); err != nil {
-				return fmt.Errorf("refresh proxy environment in %s/%s: %w", ns, name, err)
+			consumer := proxyConsumer{namespace: ns, name: name, version: secret.ResourceVersion}
+			d, err := consumer.deployment(ctx, client, appSlug)
+			if err != nil {
+				return nil, err
+			}
+			if d == nil {
+				// New installs and upgrades from inline values first consume
+				// the Secret when DeployApp applies the new pod template.
+				pending = append(pending, consumer)
+				continue
+			}
+			if err := consumer.setVersion(ctx, client, d, true); err != nil {
+				return nil, fmt.Errorf("refresh proxy environment in %s/%s: %w", ns, name, err)
 			}
 		}
 	}
-	return nil
+	return pending, nil
 }
 
 func proxyValue(key string) string {
@@ -119,28 +137,48 @@ func usesProxySecret(d *appsv1.Deployment, appSlug string) bool {
 	return false
 }
 
-// Secret updates don't refresh environment variables on running pods. Use the
-// resource version rather than exposing a credential digest on the Deployment.
-func refreshProxyEnv(ctx context.Context, client kubernetes.Interface, appSlug, ns, name, version string) error {
-	deployments := client.AppsV1().Deployments(ns)
-	d, err := deployments.Get(ctx, name, metav1.GetOptions{})
+func (c proxyConsumer) deployment(ctx context.Context, client kubernetes.Interface, appSlug string) (*appsv1.Deployment, error) {
+	d, err := client.AppsV1().Deployments(c.namespace).Get(ctx, c.name, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get proxy consumer %s/%s: %w", c.namespace, c.name, err)
+	}
+	if !usesProxySecret(d, appSlug) {
+		return nil, nil
+	}
+	return d, nil
+}
+
+// The first pods already read the current Secret. Record their baseline on the
+// Deployment itself so setting it doesn't cause another rollout.
+func (c proxyConsumer) seedVersion(ctx context.Context, client kubernetes.Interface, appSlug string) error {
+	d, err := c.deployment(ctx, client, appSlug)
+	if err != nil || d == nil {
+		return err
+	}
+	return c.setVersion(ctx, client, d, false)
+}
+
+// Compare the live version even if the Secret didn't change on this attempt.
+// A previous attempt may have updated the Secret but failed to patch the pods.
+func (c proxyConsumer) setVersion(ctx context.Context, client kubernetes.Interface, d *appsv1.Deployment, rollout bool) error {
+	if d.Annotations[proxyVersionAnnotation] == c.version || d.Spec.Template.Annotations[proxyVersionAnnotation] == c.version {
 		return nil
 	}
+	annotations := map[string]string{proxyVersionAnnotation: c.version}
+	patch := map[string]any{"metadata": map[string]any{"annotations": annotations}}
+	if rollout {
+		patch["spec"] = map[string]any{"template": map[string]any{
+			"metadata": map[string]any{"annotations": annotations},
+		}}
+	}
+	data, err := json.Marshal(patch)
 	if err != nil {
 		return err
 	}
-	const annotation = "replicated.com/proxy-version"
-	if !usesProxySecret(d, appSlug) || d.Spec.Template.Annotations[annotation] == version {
-		return nil
-	}
-	patch, err := json.Marshal(map[string]any{"spec": map[string]any{"template": map[string]any{
-		"metadata": map[string]any{"annotations": map[string]string{annotation: version}},
-	}}})
-	if err != nil {
-		return err
-	}
-	_, err = deployments.Patch(ctx, name, types.MergePatchType, patch, metav1.PatchOptions{})
+	_, err = client.AppsV1().Deployments(c.namespace).Patch(ctx, c.name, types.MergePatchType, data, metav1.PatchOptions{})
 	return err
 }
 
