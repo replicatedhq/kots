@@ -1,0 +1,32 @@
+pkg/operator/proxy.go
+  s_6a3a1510bfac52::t_308894ae6d6900 25-30,34,67,72,76,80,83-95,99,140-141,143,146-158,161-167,170-177,181
+pkg/operator/operator.go
+  s_6a3a1510bfac52::t_f8371fedad1646 458-459,504-511
+  s_fe707aeb54fd0f::t_ad589d50c90d82 512
+pkg/operator/proxy_test.go
+  s_6a3a1510bfac52::t_af8bdaebc18162 4,13,15,49,66,73-77,85,88,95-97,108,110-112,122,124,126,128-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e06f6ba657d92ea8549ca350c10e042e96b378c",
+  "prompts": {},
+  "sessions": {
+    "s_6a3a1510bfac52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e81-3ba7-7712-b0ad-9ac96d5a1945",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    },
+    "s_fe707aeb54fd0f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a36c-2622-7032-9295-9844279a085c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
