@@ -455,7 +455,8 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	if err != nil {
 		return false, errors.Wrap(err, "read rendered helm charts for proxy configuration")
 	}
-	if err := ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, chartFiles, helmFiles); err != nil {
+	pendingProxyConsumers, err := ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, chartFiles, helmFiles)
+	if err != nil {
 		return false, errors.Wrap(err, "prepare application proxy credentials")
 	}
 
@@ -499,6 +500,15 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	deployed, err = o.client.DeployApp(deployArgs)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to deploy app")
+	}
+	if deployed {
+		for _, consumer := range pendingProxyConsumers {
+			if err := consumer.seedVersion(context.Background(), o.k8sClientset, app.Slug); err != nil {
+				// The app is live. A missing baseline only costs an extra rollout
+				// when the next deployment reconciles this consumer.
+				logger.Warnf("failed to record initial proxy version for %s/%s: %v", consumer.namespace, consumer.name, err)
+			}
+		}
 	}
 
 	return deployed, nil
