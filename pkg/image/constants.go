@@ -6,7 +6,7 @@ package image
 
 const (
 	Minio      = "docker.io/kotsadm/minio:RELEASE.2025-10-15T17-29-55Z"
-	Rqlite     = "docker.io/kotsadm/rqlite:10.10.2"
+	Rqlite     = "docker.io/kotsadm/rqlite:10.11.0"
 	Dex        = "docker.io/kotsadm/dex:2.44.0"
 	Schemahero = "docker.io/schemahero/schemahero:0.26.3"
 	Lvp        = "docker.io/replicated/local-volume-provider:0.6.16"
