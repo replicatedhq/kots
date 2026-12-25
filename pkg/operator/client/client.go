@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mitchellh/hashstructure"
+	"github.com/mitchellh/hashstructure/v2"
 	"github.com/pkg/errors"
 	downstreamtypes "github.com/replicatedhq/kots/pkg/api/downstream/types"
 	"github.com/replicatedhq/kots/pkg/app"
@@ -110,7 +110,7 @@ func (c *Client) runAppStateMonitor() error {
 		throttled(func() {
 			mtx.Lock()
 			lastHash := hash[appStatus.AppID]
-			nextHash, _ := hashstructure.Hash(appStatus, nil)
+			nextHash, _ := hashstructure.Hash(appStatus, hashstructure.FormatV2, nil)
 			hash[appStatus.AppID] = nextHash
 			mtx.Unlock()
 			if lastHash != nextHash {
