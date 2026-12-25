@@ -28,6 +28,12 @@ func Test_KotsadmTagForVersionString(t *testing.T) {
 			version: "1.14.0",
 			expect:  "v1.14.0",
 		},
+		{
+			// semver/v3 rejects untrimmed input; whitespace-padded versions
+			// must never leak into a docker tag like "v 1.14.0 "
+			version: " 1.14.0 ",
+			expect:  "alpha",
+		},
 	}
 
 	for _, test := range tests {
