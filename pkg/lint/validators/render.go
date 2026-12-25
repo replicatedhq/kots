@@ -12,7 +12,7 @@ import (
 	"github.com/replicatedhq/kots/pkg/template"
 	kotsv1beta1 "github.com/replicatedhq/kotskinds/apis/kots/v1beta1"
 	kotsscheme "github.com/replicatedhq/kotskinds/client/kotsclientset/scheme"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 	"k8s.io/kubectl/pkg/scheme"
 )
 
