@@ -265,8 +265,7 @@ export default function KurlNodeRow(props) {
                   <div
                     key={i}
                     className="node-label u-cursor--default"
-                    data-tip
-                    data-for={`${labelToShow}-${i}`}
+                    data-tooltip-id={`${labelToShow}-${i}`}
                   >
                     <span>{labelToShow}</span>
                   </div>
