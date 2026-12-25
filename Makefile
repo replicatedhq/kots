@@ -62,6 +62,14 @@ kots-linux-arm64: kots
 kots:
 	mkdir -p web/dist
 	touch web/dist/README.md
+	# Retry module fetches: proxy.golang.org intermittently drops HTTP/2 streams in CI
+	# (observed 2026-12-15 in build-melange-packages). Hard-fails after 3 attempts; no fallback.
+	for i in 1 2 3; do \
+		go mod download && break; \
+		[ $$i -eq 3 ] && { echo "go mod download failed after 3 attempts" >&2; exit 1; }; \
+		echo "go mod download attempt $$i failed; retrying in 15s" >&2; \
+		sleep 15; \
+	done
 	go build ${LDFLAGS} -o bin/kots $(BUILDFLAGS) github.com/replicatedhq/kots/cmd/kots
 
 .PHONY: helm
