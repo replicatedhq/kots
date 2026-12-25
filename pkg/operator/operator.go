@@ -379,7 +379,7 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	}
 	base64EncodedManifests := base64.StdEncoding.EncodeToString(renderedManifests)
 
-	v1beta1ChartsArchive, _, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
+	v1beta1ChartsArchive, chartFiles, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to get rendered charts archive")
 	}
@@ -451,6 +451,15 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	o.client.ApplyNamespacesInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces, imagePullSecrets)
 	o.client.ApplyHooksInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces)
 
+	helmFiles, err := apparchive.GetRenderedV1Beta2FileMap(deployedVersionArchive, downstreams.Name)
+	if err != nil {
+		return false, errors.Wrap(err, "read rendered helm charts for proxy configuration")
+	}
+	pendingProxyConsumers, err := ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, chartFiles, helmFiles)
+	if err != nil {
+		return false, errors.Wrap(err, "prepare application proxy credentials")
+	}
+
 	deployArgs := operatortypes.DeployAppArgs{
 		AppID:                        app.ID,
 		AppSlug:                      app.Slug,
@@ -491,6 +500,15 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	deployed, err = o.client.DeployApp(deployArgs)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to deploy app")
+	}
+	if deployed {
+		for _, consumer := range pendingProxyConsumers {
+			if err := consumer.seedVersion(context.Background(), o.k8sClientset, app.Slug); err != nil {
+				// The app is live. A missing baseline only costs an extra rollout
+				// when the next deployment reconciles this consumer.
+				logger.Warnf("failed to record initial proxy version for %s/%s: %v", consumer.namespace, consumer.name, err)
+			}
+		}
 	}
 
 	return deployed, nil
