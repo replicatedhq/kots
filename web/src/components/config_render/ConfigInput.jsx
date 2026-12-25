@@ -73,7 +73,7 @@ export default class ConfigInput extends Component {
             key={objKey}
             id={`${this.props.name}-group`}
             className={`field-type-text`}
-            marginTop={hidden || this.props.affix ? "0" : "25px"}
+            $marginTop={hidden || this.props.affix ? "0" : "25px"}
             hidden={hidden}
             order={setOrder(this.props.index, this.props.affix)}
           >
@@ -160,7 +160,7 @@ export default class ConfigInput extends Component {
       <ConfigWrapper
         id={`${this.props.name}-group`}
         className={`field-type-text`}
-        marginTop={hidden || this.props.affix ? "0" : "35px"}
+        $marginTop={hidden || this.props.affix ? "0" : "35px"}
         hidden={hidden}
         order={setOrder(this.props.index, this.props.affix)}
       >

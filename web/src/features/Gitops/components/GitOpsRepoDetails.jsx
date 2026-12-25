@@ -88,7 +88,7 @@ const GitopsRepoDetails = () => {
   return (
     <>
       <Flex key={`action-active`} width="100%" direction="column">
-        <Flex flex="1" mt="30" mb="20" width="100%">
+        <Flex $flex="1" $mt="30" $mb="20" width="100%">
           <div className="flex flex1 flex-column u-marginRight--20">
             <p className="card-item-title">
               {isBitbucketServer ? "Project" : "Owner"}
@@ -111,7 +111,7 @@ const GitopsRepoDetails = () => {
               </p>
             )}
           </div>
-          <Flex flex="1" direction="column">
+          <Flex $flex="1" direction="column">
             <p className="card-item-title">
               Repository <span className="card-item-title">(Required)</span>
             </p>

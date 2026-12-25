@@ -48,7 +48,7 @@ export default class ConfigCheckbox extends Component<Props> {
       <ConfigWrapper
         id={`${this.props.name}-group`}
         className={`field-checkbox-wrapper`}
-        marginTop={hidden || this.props.affix ? "0" : "15px"}
+        $marginTop={hidden || this.props.affix ? "0" : "15px"}
         hidden={hidden}
         order={setOrder(this.props.index, this.props.affix)}
       >

@@ -54,7 +54,7 @@ const GitOpsProviderSelector = () => {
   const renderHttpPort = (httpPort) => {
     if (isBitbucketServer) {
       return (
-        <Flex flex="1" direction="column" width="100%">
+        <Flex $flex="1" direction="column" width="100%">
           <p className="card-item-title">
             HTTP Port <span className="card-item-title">(Required)</span>
           </p>
@@ -121,7 +121,7 @@ const GitOpsProviderSelector = () => {
     <Flex direction="column">
       <Flex width="100%">
         {/* left column */}
-        <Flex direction="column" flex="1" mr="20">
+        <Flex direction="column" $flex="1" $mr="20">
           <div style={{ width: "100%" }}>
             <p className="card-item-title">Git provider</p>
             <div className="u-position--relative  u-marginTop--5">
@@ -143,16 +143,16 @@ const GitOpsProviderSelector = () => {
           </div>
 
           {isBitbucketServer && (
-            <Flex flex="1" mt="30" width="100%">
+            <Flex $flex="1" $mt="30" width="100%">
               {renderHttpPort(httpPort)}
             </Flex>
           )}
         </Flex>
-        <Flex direction="column" flex="1" width="100%">
+        <Flex direction="column" $flex="1" width="100%">
           {/* right column */}
           {renderHostName(provider, hostname, providerError, httpPort, sshPort)}
           {isBitbucketServer && (
-            <Flex flex="1" mt="30" width="100%">
+            <Flex $flex="1" $mt="30" width="100%">
               {renderSshPort(sshPort)}
             </Flex>
           )}

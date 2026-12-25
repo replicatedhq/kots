@@ -221,7 +221,7 @@ const AppGitops = () => {
               marginBottom: "30px",
             }}
           >
-            <Flex mb="15" align="center">
+            <Flex $mb="15" $align="center">
               <Icon
                 icon="warning"
                 className="warning-color"
