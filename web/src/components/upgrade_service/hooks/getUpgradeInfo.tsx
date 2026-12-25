@@ -51,9 +51,6 @@ function useGetUpgradeInfo({
     queryFn: () => getUpgradeInfo({ slug, api }),
     queryKey: ["upgrade-info", slug],
     retry,
-    onError: (err: Error) => {
-      console.log(err);
-    },
   });
 }
 

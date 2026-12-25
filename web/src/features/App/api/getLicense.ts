@@ -44,9 +44,10 @@ export const getLicense = async ({
 
 export const useLicense = () => {
   const selectedApp = useSelectedApp();
-  return useQuery(["license", selectedApp?.slug], () =>
-    getLicense({ appSlug: selectedApp?.slug || "" })
-  );
+  return useQuery({
+    queryKey: ["license", selectedApp?.slug],
+    queryFn: () => getLicense({ appSlug: selectedApp?.slug || "" }),
+  });
 };
 
 export default useLicense;

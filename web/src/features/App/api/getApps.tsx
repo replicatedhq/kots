@@ -42,13 +42,11 @@ function useApps({
 } = {}): UseQueryResult<{
   apps: App[] | null;
 }> {
-  const query: UseQueryResult<{
-    apps: App[] | null;
-  }> = useQuery(["apps"], () => _getApps(), {
+  return useQuery({
+    queryKey: ["apps"],
+    queryFn: () => _getApps(),
     refetchInterval,
   });
-
-  return query;
 }
 
 function UseApps({
@@ -59,7 +57,6 @@ function UseApps({
   const query = useApps();
 
   // TODO: figure this out
-  // @ts-expect-error
   return children(query);
 }
 

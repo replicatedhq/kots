@@ -87,7 +87,7 @@ const ConfirmAndDeploy = ({
   };
 
   const { sequence = "0", slug } = useParams<keyof KotsParams>() as KotsParams;
-  const { mutate: deployKotsDownstream, isLoading } = useDeployAppVersion({
+  const { mutate: deployKotsDownstream, isPending: isLoading } = useDeployAppVersion({
     slug,
     closeModal,
   });
