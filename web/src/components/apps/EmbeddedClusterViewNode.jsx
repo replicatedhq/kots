@@ -102,12 +102,12 @@ const EmbeddedClusterViewNode = () => {
   // #endregion
 
   return (
-    <div className="container u-paddingTop--50 tw-min-h-full tw-box-border tw-mb-10 tw-pb-6 tw-flex tw-flex-col tw-gap-6 tw-font-sans">
+    <div className="container u-paddingTop--50 tw:min-h-full tw:box-border tw:mb-10 tw:pb-6 tw:flex tw:flex-col tw:gap-6 tw:font-sans">
       {/* Breadcrumbs */}
-      <p className="tw-text-sm tw-text-gray-400">
+      <p className="tw:text-sm tw:text-gray-400">
         <Link
           to={slug ? `/${slug}/cluster/manage` : `/cluster/manage`}
-          className="!tw-text-blue-300 tw-font-semibold hover:tw-underline"
+          className="tw:text-blue-300! tw:font-semibold tw:hover:underline"
         >
           Nodes
         </Link>{" "}
@@ -115,16 +115,16 @@ const EmbeddedClusterViewNode = () => {
       </p>
 
       {nodeLoading && (
-        <div className="tw-w-full tw-h-full tw-flex tw-justify-center tw-items-center">
+        <div className="tw:w-full tw:h-full tw:flex tw:justify-center tw:items-center">
           <Loader size="70" />
         </div>
       )}
       {!nodeLoading && node && (
         <>
           {/* Pods table */}
-          <div className="card-bg tw-p-3 tw-flex tw-flex-col tw-gap-2">
+          <div className="card-bg tw:p-3 tw:flex tw:flex-col tw:gap-2">
             <div>
-              <p className="tw-font-semibold tw-text-xl tw-text-gray-800">
+              <p className="tw:font-semibold tw:text-xl tw:text-gray-800">
                 Workloads
               </p>
               <p>View the workloads running on this node.</p>
@@ -177,17 +177,17 @@ const EmbeddedClusterViewNode = () => {
             </div>
           </div>
           {/* Troubleshooting */}
-          {/* <div className="card-bg tw-p-3">
-            <p className="tw-font-semibold tw-text-xl tw-text-gray-800">
+          {/* <div className="card-bg tw:p-3">
+            <p className="tw:font-semibold tw:text-xl tw:text-gray-800">
               Troubleshooting
             </p>
           </div> */}
           {/* Danger Zone */}
-          {/* <div className="card-bg tw-p-3 tw-flex tw-flex-col tw-gap-3">
-            <p className="tw-font-semibold tw-text-xl tw-text-gray-800">
+          {/* <div className="card-bg tw:p-3 tw:flex tw:flex-col tw:gap-3">
+            <p className="tw:font-semibold tw:text-xl tw:text-gray-800">
               Danger Zone
             </p>
-            <button className="btn red primary tw-w-fit">
+            <button className="btn red primary tw:w-fit">
               Prepare node for delete
             </button>
           </div> */}

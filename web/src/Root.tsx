@@ -451,14 +451,14 @@ const Root = () => {
     if (step < currentStep) {
       return {
         icon: "check-circle-filled",
-        textColor: "tw-text-gray-400",
+        textColor: "tw:text-gray-400",
         fontClass: "",
       };
     } else if (step === currentStep) {
       return {
         icon: "check-gray-filled",
-        textColor: "tw-text-gray-800",
-        fontClass: "tw-font-bold",
+        textColor: "tw:text-gray-800",
+        fontClass: "tw:font-bold",
       };
     } else {
       return {
@@ -573,7 +573,7 @@ const Root = () => {
       children: navbarConfigGroups.length > 0 && (
         <div
           id="configSidebarWrapper"
-          className="config-sidebar-wrapper clickable !tw-bg-[#F9FBFC] tw-pt-4 tw-px-5"
+          className="config-sidebar-wrapper clickable tw:bg-[#F9FBFC]! tw:pt-4 tw:px-5"
         >
           {navbarConfigGroups?.map((group, i) => {
             if (
@@ -626,11 +626,11 @@ const Root = () => {
 
     return (
       <div
-        className="tw-w-[400px] tw-bg-[#F9FBFC]"
+        className="tw:w-[400px] tw:bg-[#F9FBFC]"
         data-testid="get-started-sidebar"
       >
-        <div className="tw-py-8 tw-pl-8 tw-shadow-[0_1px_0_#c4c8ca]">
-          <span className="tw-text-lg tw-font-semibold tw-text-gray-800">
+        <div className="tw:py-8 tw:pl-8 tw:shadow-[0_1px_0_#c4c8ca]">
+          <span className="tw:text-lg tw:font-semibold tw:text-gray-800">
             Let's get you started!
           </span>
         </div>
@@ -638,17 +638,17 @@ const Root = () => {
         {getSidebarSteps().map((step, index) => (
           <div
             key={step.id}
-            className="tw-p-8 tw-shadow-[0_1px_0_#c4c8ca] tw-font-medium"
+            className="tw:p-8 tw:shadow-[0_1px_0_#c4c8ca] tw:font-medium"
           >
-            <div className="tw-flex">
+            <div className="tw:flex">
               <Icon
                 icon={getStepProps(index).icon}
                 size={16}
-                className="tw-mr-2"
+                className="tw:mr-2"
               />
               <span
                 className={`${getStepProps(index).fontClass} ${getStepProps(index).textColor
-                  } tw-flex-1`}
+                  } tw:flex-1`}
               >
                 {step.title}
               </span>
@@ -718,9 +718,9 @@ const Root = () => {
             isSnapshotsSupported={isSnapshotsSupported()}
             errLoggingOut={state.errLoggingOut}
           />
-          <div className="tw-flex flex1" data-testid="root-container">
+          <div className="tw:flex flex1" data-testid="root-container">
             <GetStartedSidebar />
-            <div className="flex1 flex-column u-overflow--auto tw-relative">
+            <div className="flex1 flex-column u-overflow--auto tw:relative">
               <Routes>
                 <Route
                   path="/"

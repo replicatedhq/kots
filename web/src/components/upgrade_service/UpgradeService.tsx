@@ -37,12 +37,12 @@ const UpgradeServiceBody = () => {
   return (
     <UpgradeServiceProvider>
       <ToastProvider>
-        <div className="flex1 flex-column u-overflow--auto tw-relative">
+        <div className="flex1 flex-column u-overflow--auto tw:relative">
           <KotsPageTitle pageName={`Deploy`} showAppSlug />{" "}
           <StepIndicator
             items={["Config", "Preflight", "Confirm"]}
             value={currentStep}
-            className="tw-my-8"
+            className="tw:my-8"
           />
           {isError && (
             <div className="ErrorWrapper flex-auto flex alignItems--center u-marginBottom--20">
@@ -54,7 +54,7 @@ const UpgradeServiceBody = () => {
             </div>
           )}
           {isLoading && (
-            <div className="tw-absolute tw-top-[44.3%] tw-w-full flex-column flex1 alignItems--center justifyContent--center tw-gap-4">
+            <div className="tw:absolute tw:top-[44.3%] tw:w-full flex-column flex1 alignItems--center justifyContent--center tw:gap-4">
               <span className="u-fontWeight--bold">
                 Checking required steps...
               </span>

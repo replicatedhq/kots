@@ -809,7 +809,7 @@ const Dashboard = (props: Props) => {
                 <Paragraph size="16" weight="bold">
                   Resource status
                 </Paragraph>
-                <p className="tw-text-xs tw-pt-2">
+                <p className="tw:text-xs tw:pt-2">
                   Last Updated:{" "}
                   {state.lastUpdated < 1
                     ? "less than a minute ago"

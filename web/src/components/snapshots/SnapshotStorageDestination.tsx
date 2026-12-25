@@ -995,7 +995,7 @@ class SnapshotStorageDestination extends Component<Props, State> {
                     }
                     onFocus={undefined}
                     onBlur={undefined}
-                    className={"tw-gap-0"}
+                    className={"tw:gap-0"}
                     isFirstChange={this.state.isFirstChange}
                     label={undefined}
                     id={"access-key"}
@@ -1093,7 +1093,7 @@ class SnapshotStorageDestination extends Component<Props, State> {
                   }
                   onFocus={undefined}
                   onBlur={undefined}
-                  className={"tw-gap-0"}
+                  className={"tw:gap-0"}
                   isFirstChange={this.state.isFirstChange}
                   label={undefined}
                   id={"client-secret"}
@@ -1317,7 +1317,7 @@ class SnapshotStorageDestination extends Component<Props, State> {
                   }
                   onFocus={undefined}
                   onBlur={undefined}
-                  className={"tw-gap-0"}
+                  className={"tw:gap-0"}
                   isFirstChange={this.state.isFirstChange}
                   label={undefined}
                   id={"s3-access-key"}
