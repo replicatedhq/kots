@@ -15,14 +15,29 @@ describe("useGetUpgradeInfo", () => {
   let queryClient: QueryClient;
   let wrapper: ({ children }: { children: ReactElement }) => ReactElement;
 
+  let previousFetch: typeof fetch;
+
   beforeAll(() => {
+    // msw 3 resolves handlers at the network layer. The global fetch mock
+    // installed in jest-setup performs no I/O, so requests would bypass
+    // interception; use the real fetch preserved by jest-setup instead.
+    const realFetch = (globalThis as { __realFetch?: typeof fetch }).__realFetch;
+    if (!realFetch) {
+      throw new Error(
+        "global.__realFetch is not set: jest-setup.ts must preserve the real fetch before mocking it"
+      );
+    }
+    previousFetch = global.fetch;
+    global.fetch = realFetch;
+
     server.listen({
-      onUnhandledRequest: 'error'
+      onUnhandledFrame: 'error'
     });
   });
 
   afterAll(() => {
     server.close();
+    global.fetch = previousFetch;
   });
 
   afterEach(() => {

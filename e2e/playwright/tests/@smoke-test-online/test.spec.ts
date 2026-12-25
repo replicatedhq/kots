@@ -8,7 +8,7 @@ import {
 import { execSync } from 'child_process';
 
 test("smoke test onine", async ({ page }) => {
-  test.setTimeout(5 * 60 * 1000); // 5 minutes
+  test.setTimeout(10 * 60 * 1000); // 10 minutes; the two sequential 120s ttl.sh rewrite waits below can push a slow EKS/arm64 run past 5 minutes
   await login(page);
   await uploadLicense(page, expect);
   await airgapOnlineInstall(page, expect);
@@ -122,8 +122,8 @@ test("smoke test onine", async ({ page }) => {
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await expect(page.locator(".Loader")).toBeVisible();
-  await expect(page.locator("#app")).toContainText("Writing manifest to image destination", { timeout: 30000 });
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled({ timeout: 60000 });
+  await expect(page.locator("#app")).toContainText("Writing manifest to image destination", { timeout: 120000 }); // 2 minutes; the EKS/arm64 ttl.sh image rewrite can exceed 60s
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled({ timeout: 120000 }); // 2 minutes; same registry rewrite as above
   await expect(page.locator(".Loader")).not.toBeVisible();
   await page.getByRole("link", { name: "Version history" }).click();
   await expect(page.locator("#app")).toContainText("Registry Change");
