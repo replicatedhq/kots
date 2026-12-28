@@ -14,7 +14,7 @@
     "@types/node": "^20.19.43",
     "@types/tar-stream": "^3.1.5",
     "gunzip-maybe": "^1.4.2",
-    "parse-duration": "^2.2.0",
+    "parse-duration": "^2.3.1",
     "semver": "^7.8.6",
     "tar-stream": "^3.3.0",
     "ts-retry": "^6.0.0",
