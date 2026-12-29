@@ -82,10 +82,13 @@ pipeline:
       export PACT_SKIP_BINARY_INSTALL=true
       cd web
       yarn install --production --frozen-lockfile
-      # Install webpack-cli separately to avoid interactive prompt; resolve the
-      # spec from package.json so this cannot drift to a release whose node
-      # engines the pinned build environment cannot satisfy.
-      yarn add -D "webpack-cli@$(node -p "require('./package.json').devDependencies['webpack-cli']")"
+      # Install webpack-cli separately to avoid interactive prompt; pin to the
+      # exact version resolved in yarn.lock so no range resolution happens at
+      # build time (nodejs-22.16 cannot satisfy a drifted release's engines),
+      # and fail loudly when the lockfile entry is missing.
+      webpack_cli_version="$(awk -F'"' '/^webpack-cli@/ {getline; print $2; exit}' yarn.lock)"
+      test -n "$webpack_cli_version" || { echo "webpack-cli: no resolved entry in yarn.lock" >&2; exit 1; }
+      yarn add -D "webpack-cli@$webpack_cli_version"
       make build-kotsadm
       cd ..
       
