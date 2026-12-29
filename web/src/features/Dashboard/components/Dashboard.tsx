@@ -32,13 +32,10 @@ import {
   ResourceStates,
   Version,
 } from "@types";
-import {
-  UpdateStatusResponse,
-  useUpdateDownloadStatus,
-} from "../api/getUpdateDownloadStatus";
+import { useUpdateDownloadStatus } from "../api/getUpdateDownloadStatus";
 import { useAppDownstream } from "../api/getAppDownstream";
 import { useAirgapConfig } from "../api/getAirgapConfig";
-import { Updates, useCheckForUpdates } from "../api/getUpdates";
+import { useCheckForUpdates } from "../api/getUpdates";
 
 const COMMON_ERRORS = {
   "HTTP 401": "Registry credentials are invalid",
@@ -176,26 +173,59 @@ const Dashboard = (props: Props) => {
 
   const timer = useRef<NodeJS.Timeout[]>([]);
 
-  const onAppDownstreamSuccess = (data: Downstream) => {
-    setState({ downstream: data });
+  const {
+    data: appDownstreamResponse,
+    dataUpdateCount: appDownstreamUpdateCount,
+    error: appDownstreamError,
+    errorUpdateCount: appDownstreamErrorUpdateCount,
+    refetch: refetchAppDownstream,
+  } = useAppDownstream();
+
+  // v4 fired onSuccess per actual fetch, but the first render with data
+  // (cached from a previous visit) must still seed downstream state and start
+  // the refresh timer, so the success guard starts at -1 to let that initial
+  // render through. Update counts are monotonic per-fetch counters, so unlike
+  // timestamps they never coalesce fetches finishing in the same millisecond.
+  const lastHandledAppDownstreamCount = useRef<number>(-1);
+
+  useEffect(() => {
+    if (appDownstreamResponse === undefined) {
+      return;
+    }
+    if (appDownstreamUpdateCount === lastHandledAppDownstreamCount.current) {
+      return;
+    }
+    lastHandledAppDownstreamCount.current = appDownstreamUpdateCount;
+    setState({ downstream: appDownstreamResponse });
     const timerId = setTimeout(() => {
       refreshAppData();
     }, 2000);
     timer.current.push(timerId);
-  };
+  }, [appDownstreamResponse, appDownstreamUpdateCount]);
 
-  const onAppDownstreamError = (data: { message: string }) => {
+  // v4 onError ran only after an actual fetch, so an error cached from a
+  // previous visit is skipped: the ref is initialized to the mount-time count.
+  const lastHandledAppDownstreamErrorCount = useRef<number>(
+    appDownstreamErrorUpdateCount
+  );
+
+  useEffect(() => {
+    if (!appDownstreamError) {
+      return;
+    }
+    if (
+      appDownstreamErrorUpdateCount ===
+      lastHandledAppDownstreamErrorCount.current
+    ) {
+      return;
+    }
+    lastHandledAppDownstreamErrorCount.current = appDownstreamErrorUpdateCount;
     setState({
       loadingApp: false,
-      gettingAppErrMsg: data.message,
+      gettingAppErrMsg: appDownstreamError.message,
       displayErrorModal: true,
     });
-  };
-
-  const { refetch: refetchAppDownstream } = useAppDownstream(
-    onAppDownstreamSuccess,
-    onAppDownstreamError
-  );
+  }, [appDownstreamError, appDownstreamErrorUpdateCount]);
 
   const setWatchState = (newAppState: App) => {
     setState({
@@ -217,7 +247,35 @@ const Dashboard = (props: Props) => {
     isSlowLoading: isSlowLoadingLicense,
   } = useLicenseWithIntercept();
 
-  const onUpdateDownloadStatusSuccess = (data: UpdateStatusResponse) => {
+  const {
+    data: updateDownloadStatusResponse,
+    dataUpdateCount: updateDownloadStatusUpdateCount,
+    error: updateDownloadStatusError,
+    errorUpdateCount: updateDownloadStatusErrorUpdateCount,
+    refetch: refetchUpdateDownloadStatus,
+  } = useUpdateDownloadStatus(isBundleUploading);
+
+  // v4 fired these callbacks only after an actual fetch, so results cached
+  // from a previous visit are skipped: the refs are initialized to the
+  // mount-time counts. Counts are monotonic per-fetch counters, so fetches
+  // finishing in the same millisecond are never coalesced.
+  const lastHandledUpdateDownloadStatusCount = useRef<number>(
+    updateDownloadStatusUpdateCount
+  );
+
+  useEffect(() => {
+    if (updateDownloadStatusResponse === undefined) {
+      return;
+    }
+    if (
+      updateDownloadStatusUpdateCount ===
+      lastHandledUpdateDownloadStatusCount.current
+    ) {
+      return;
+    }
+    lastHandledUpdateDownloadStatusCount.current =
+      updateDownloadStatusUpdateCount;
+    const data = updateDownloadStatusResponse;
     setState({
       checkingForUpdateError: data.status === "failed",
       checkingForUpdates: data.status === "running",
@@ -229,26 +287,38 @@ const Dashboard = (props: Props) => {
       updateCallback();
     }
     refetchAppDownstream();
-  };
+  }, [updateDownloadStatusResponse, updateDownloadStatusUpdateCount]);
 
-  const onUpdateDownloadStatusError = (data: Error) => {
-    if (showUpgradeStatusModal) {
-      // if an upgrade is in progress, we don't want to show an error
+  const lastHandledUpdateDownloadStatusErrorCount = useRef<number>(
+    updateDownloadStatusErrorUpdateCount
+  );
+
+  useEffect(() => {
+    if (!updateDownloadStatusError || showUpgradeStatusModal) {
+      // if an upgrade is in progress, we don't want to show an error;
+      // showUpgradeStatusModal is a dependency so an error that arrived while
+      // the modal was open is shown once the modal closes
       return;
     }
+    if (
+      updateDownloadStatusErrorUpdateCount ===
+      lastHandledUpdateDownloadStatusErrorCount.current
+    ) {
+      return;
+    }
+    lastHandledUpdateDownloadStatusErrorCount.current =
+      updateDownloadStatusErrorUpdateCount;
 
     setState({
       checkingForUpdates: false,
       checkingForUpdateError: true,
-      checkingUpdateMessage: data.message,
+      checkingUpdateMessage: updateDownloadStatusError.message,
     });
-  };
-
-  const { refetch: refetchUpdateDownloadStatus } = useUpdateDownloadStatus(
-    onUpdateDownloadStatusSuccess,
-    onUpdateDownloadStatusError,
-    isBundleUploading
-  );
+  }, [
+    updateDownloadStatusError,
+    updateDownloadStatusErrorUpdateCount,
+    showUpgradeStatusModal,
+  ]);
 
   useEffect(() => {
     if (!licenseWithInterceptResponse) {
@@ -477,16 +547,21 @@ const Dashboard = (props: Props) => {
 
   const { appStatus } = state.dashboard;
 
-  const onAirgapConfigSuccess = (simultaneousUploads: number) => {
+  const { data: airgapConfigResponse, refetch: getAirgapConfig } =
+    useAirgapConfig();
+
+  useEffect(() => {
+    if (airgapConfigResponse === undefined || !app) {
+      return;
+    }
     airgapUploader.current = new AirgapUploader(
       true,
       app.slug,
       onDropBundle,
-      simultaneousUploads
+      airgapConfigResponse
     );
-  };
+  }, [airgapConfigResponse]);
 
-  const { refetch: getAirgapConfig } = useAirgapConfig(onAirgapConfigSuccess);
 
   const {
     data: selectedAppClusterDashboardResponse,
@@ -574,7 +649,33 @@ const Dashboard = (props: Props) => {
     };
   }, []);
 
-  const onSuccess = (response: Updates) => {
+  const {
+    data: checkForUpdatesResponse,
+    dataUpdateCount: checkForUpdatesUpdateCount,
+    error: checkForUpdatesError,
+    errorUpdateCount: checkForUpdatesErrorUpdateCount,
+    refetch: checkForUpdates,
+  } = useCheckForUpdates();
+
+  // v4 fired these callbacks only after an actual check the user initiated,
+  // so results cached from a previous visit are skipped: the refs start at
+  // the mount-time counts. Counts also advance when structural sharing keeps
+  // the data reference identical, and never coalesce same-millisecond fetches.
+  const lastHandledCheckForUpdatesCount = useRef<number>(
+    checkForUpdatesUpdateCount
+  );
+
+  useEffect(() => {
+    if (checkForUpdatesResponse === undefined) {
+      return;
+    }
+    if (
+      checkForUpdatesUpdateCount === lastHandledCheckForUpdatesCount.current
+    ) {
+      return;
+    }
+    lastHandledCheckForUpdatesCount.current = checkForUpdatesUpdateCount;
+    const response = checkForUpdatesResponse;
     if (response.availableUpdates === 0) {
       setState({
         checkingForUpdates: false,
@@ -589,24 +690,41 @@ const Dashboard = (props: Props) => {
       refetchUpdateDownloadStatus();
       setState({ checkingForUpdates: true });
     }
-  };
+  }, [checkForUpdatesResponse, checkForUpdatesUpdateCount]);
 
-  const onError = (err: Error) => {
-    if (showUpgradeStatusModal) {
-      // if an upgrade is in progress, we don't want to show an error
+  const lastHandledCheckForUpdatesErrorCount = useRef<number>(
+    checkForUpdatesErrorUpdateCount
+  );
+
+  useEffect(() => {
+    if (!checkForUpdatesError || showUpgradeStatusModal) {
+      // if an upgrade is in progress, we don't want to show an error;
+      // showUpgradeStatusModal is a dependency so an error that arrived while
+      // the modal was open is shown once the modal closes
       return;
     }
+    if (
+      checkForUpdatesErrorUpdateCount ===
+      lastHandledCheckForUpdatesErrorCount.current
+    ) {
+      return;
+    }
+    lastHandledCheckForUpdatesErrorCount.current =
+      checkForUpdatesErrorUpdateCount;
 
     setState({
       checkingForUpdateError: true,
       checkingForUpdates: false,
-      checkingUpdateMessage: err?.message
-        ? err?.message
+      checkingUpdateMessage: checkForUpdatesError?.message
+        ? checkForUpdatesError?.message
         : "There was an error checking for updates.",
     });
     getAppLicense();
-  };
-  const { refetch: checkForUpdates } = useCheckForUpdates(onSuccess, onError);
+  }, [
+    checkForUpdatesError,
+    checkForUpdatesErrorUpdateCount,
+    showUpgradeStatusModal,
+  ]);
 
   const onCheckForUpdates = async () => {
     setState({

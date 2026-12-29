@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelectedApp } from "@features/App";
 
 export interface UpdateStatusResponse {
@@ -28,21 +28,25 @@ const getUpdateDownloadStatus = async (
   return appResponse;
 };
 
-export const useUpdateDownloadStatus = (
-  onSuccess: (data: UpdateStatusResponse) => void,
-  onError: (error: Error) => void,
-  isBundleUploading: boolean
-) => {
+export const useUpdateDownloadStatus = (isBundleUploading: boolean) => {
   const selectedApp = useSelectedApp();
+  const queryClient = useQueryClient();
+  const queryKey = ["getUpdateStatus"];
 
-  return useQuery({
+  const queryResult = useQuery({
     queryFn: () => getUpdateDownloadStatus(selectedApp?.slug || ""),
-    queryKey: ["getUpdateStatus"],
-    onSuccess,
-    onError,
-    refetchInterval: (data) =>
-      data?.status !== "running" && !isBundleUploading ? false : 1000,
+    queryKey,
+    refetchInterval: (query) => {
+      const data = query.state.data as UpdateStatusResponse | undefined;
+      return data?.status !== "running" && !isBundleUploading ? false : 1000;
+    },
   });
+  // Expose the per-fetch sequence id (see useAppDownstream for rationale).
+  const queryState = queryClient.getQueryState(queryKey);
+  return {
+    ...queryResult,
+    dataUpdateCount: queryState?.dataUpdateCount ?? 0,
+  };
 };
 
 export default { useUpdateDownloadStatus };

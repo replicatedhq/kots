@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { PreflightCheck, PreflightResponse, getPreflightDisplayResults, shouldPollPreflightResults } from "../types";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 async function getPreflightResult(url: string): Promise<PreflightResponse> {
   const jsonResponse = await fetch(url, {
@@ -103,7 +103,7 @@ export function usePreflightResults({
   // this is for the progress bar
   const [refetchCount, setRefetchCount] = useState(0);
 
-  return useQuery({
+  const result = useQuery({
     queryFn: () => {
       setRefetchCount(refetchCount + 1);
 
@@ -111,22 +111,38 @@ export function usePreflightResults({
     },
     queryKey,
     enabled,
-    onError: (err: Error) => {
-      console.log(err);
+    refetchInterval: (query) => {
+      const response = query.state.data as PreflightResponse | undefined;
+      if (!response) return null;
 
-      setRefetchCount(0);
-    },
-    refetchInterval: (preflightCheck: PreflightCheck | undefined) => {
-      if (!preflightCheck) return null;
+      const pollForUpdates = shouldPollPreflightResults(response);
+      if (!pollForUpdates) setRefetchCount(0);
 
-      const refetchInterval = preflightCheck.pollForUpdates ? 1000 : false;
-
-      if (!refetchInterval) setRefetchCount(0);
-
-      return refetchInterval;
+      return pollForUpdates ? 1000 : false;
     },
     select: (response: PreflightResponse) =>
       flattenPreflightResponse({ response, refetchCount }),
     staleTime,
   });
+
+  // v4's query-level onError logged poll failures and reset the progress-bar
+  // counter; v5 removed those callbacks, so key on the error's update count
+  // instead. The ref is initialized to the mount-time count so an error cached
+  // from before this mount is not replayed; counts are monotonic per-failure
+  // counters and never coalesce failures in the same millisecond.
+  const lastHandledErrorCount = useRef<number>(result.errorUpdateCount);
+
+  useEffect(() => {
+    if (!result.error) {
+      return;
+    }
+    if (result.errorUpdateCount === lastHandledErrorCount.current) {
+      return;
+    }
+    lastHandledErrorCount.current = result.errorUpdateCount;
+    console.log(result.error);
+    setRefetchCount(0);
+  }, [result.error, result.errorUpdateCount]);
+
+  return result;
 }

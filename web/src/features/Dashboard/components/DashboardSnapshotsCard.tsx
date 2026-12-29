@@ -7,7 +7,6 @@ import InlineDropdown from "@src/components/shared/InlineDropdown";
 import SnapshotDifferencesModal from "@src/components/modals/SnapshotDifferencesModal";
 import Icon from "@src/components/Icon";
 import { App, SnapshotSettings } from "@types";
-import { usePrevious } from "@src/hooks/usePrevious";
 import { useCreateSnapshot } from "../api/createSnapshot";
 import { useSnapshotSettings } from "../api/getSnapshotSettings";
 import { Utilities } from "@src/utilities/utilities";
@@ -159,7 +158,20 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
   };
 
-  const onSnapshotSettingsSuccess = (result: SnapshotSettings) => {
+  const {
+    data: snapshotSettings,
+    dataUpdateCount: snapshotSettingsUpdateCount,
+    error: snapshotSettingsError,
+  } = useSnapshotSettings();
+
+  // Applies the settings when data first arrives (on mount, cached or fresh)
+  // and again on every completed fetch: dataUpdateCount is a monotonic
+  // per-fetch counter, so it advances even when structural sharing keeps the
+  // data reference identical and never coalesces same-millisecond fetches.
+  useEffect(() => {
+    if (snapshotSettings === undefined) {
+      return;
+    }
     setState({
       kotsadmRequiresVeleroAccess: false,
       isLoadingSnapshotSettings: false,
@@ -167,21 +179,18 @@ export const DashboardSnapshotsCard = (props: Props) => {
       snapshotSettingsErrMsg: "",
     });
 
-    setCurrentProvider(result);
-  };
-  const onSnapshotSettingsError = (err: Error) => {
+    setCurrentProvider(snapshotSettings);
+  }, [snapshotSettings, snapshotSettingsUpdateCount]);
+  useEffect(() => {
+    if (!snapshotSettingsError) {
+      return;
+    }
     setState({
       isLoadingSnapshotSettings: false,
       snapshotSettingsErr: true,
-      snapshotSettingsErrMsg: err.message,
+      snapshotSettingsErrMsg: snapshotSettingsError.message,
     });
-  };
-
-  const { data: snapshotSettings } = useSnapshotSettings(
-    onSnapshotSettingsSuccess,
-    onSnapshotSettingsError
-  );
-  const previousSnapshotSettings = usePrevious(snapshotSettings);
+  }, [snapshotSettingsError]);
 
   const onCreateSnapshotSuccess = (data: {
     success?: boolean;
@@ -217,11 +226,6 @@ export const DashboardSnapshotsCard = (props: Props) => {
     });
   };
 
-  useEffect(() => {
-    if (snapshotSettings !== previousSnapshotSettings && snapshotSettings) {
-      setCurrentProvider(snapshotSettings);
-    }
-  }, []);
   /// useEffects /////
 
   return (

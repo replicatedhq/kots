@@ -11,7 +11,7 @@ import {
 } from "../shared";
 
 test("smoke test airgap", async ({ page }) => {
-  test.setTimeout(20 * 60 * 1000); // 20 minutes
+  test.setTimeout(30 * 60 * 1000); // 30 minutes; a slow runner can spend 6 on the airgap upload wait alone
 
   await login(page);
   await uploadLicense(page, expect);
@@ -78,7 +78,10 @@ async function dashboardAirgapUpdate(page: Page, expect: Expect) {
   const newVersionCard = page.getByTestId("dashboard-version-card").getByTestId("new-version-card");
   await expect(newVersionCard).not.toBeVisible();
   await page.setInputFiles('[data-testid="airgap-bundle-drop-zone"] input', '/tmp/app.airgap');
-  await expect(newVersionCard).toBeVisible({ timeout: 2 * 60 * 1000 }); // 2 minutes
+  // The ~33MB resumable upload can take minutes on slow CI runner networks
+  // (observed ~1Mbps on 2026-12-22, when 2 minutes expired with chunks still
+  // in flight); 6 minutes still fits the 20 minute test budget.
+  await expect(newVersionCard).toBeVisible({ timeout: 6 * 60 * 1000 }); // 6 minutes
   await expect(newVersionCard).toContainText(constants.UPDATE_RELEASE_SEMVER);
   await expect(newVersionCard.getByTestId("btn-version-action")).toContainText("Configure");
   await newVersionCard.getByTestId("btn-version-action").click();

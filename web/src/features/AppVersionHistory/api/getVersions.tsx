@@ -157,18 +157,16 @@ function useVersions({
     isKurl: metadata?.isKurl,
   });
 
-  return useQuery(
-    ["versions", currentPage, pageSize],
-    () => getVersions({ slug, currentPage, pageSize }),
-    {
-      // don't call versions until current app is ascertained
-      enabled: !!selectedApp,
-      select: (versions) =>
-        selectedApp !== null
-          ? versionSelector({ versions, selectedApp, metadata })
-          : versions,
-    }
-  );
+  return useQuery({
+    queryKey: ["versions", currentPage, pageSize],
+    queryFn: () => getVersions({ slug, currentPage, pageSize }),
+    // don't call versions until current app is ascertained
+    enabled: !!selectedApp,
+    select: (versions) =>
+      selectedApp !== null
+        ? versionSelector({ versions, selectedApp, metadata })
+        : versions,
+  });
 }
 
 export { useVersions };

@@ -47,17 +47,15 @@ export const useSelectedAppClusterDashboard = ({
   const selectedApp = useSelectedApp();
   const { slug } = selectedApp || { slug: "" };
   const clusterId = selectedApp?.downstream?.cluster?.id.toString() || "";
-  return useQuery(
-    ["getAppClusterDashboared", slug, clusterId],
-    () =>
+  return useQuery({
+    queryKey: ["getAppClusterDashboared", slug, clusterId],
+    queryFn: () =>
       getSelectedAppClusterDashboard({
         appSlug: slug,
         clusterId,
       }),
-    {
-      refetchInterval,
-    }
-  );
+    refetchInterval,
+  });
 };
 
 export default { useSelectedAppClusterDashboard };
