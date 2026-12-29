@@ -82,8 +82,10 @@ pipeline:
       export PACT_SKIP_BINARY_INSTALL=true
       cd web
       yarn install --production --frozen-lockfile
-      # Install webpack-cli separately to avoid interactive prompt
-      yarn add -D webpack-cli
+      # Install webpack-cli separately to avoid interactive prompt; resolve the
+      # spec from package.json so this cannot drift to a release whose node
+      # engines the pinned build environment cannot satisfy.
+      yarn add -D "webpack-cli@$(node -p "require('./package.json').devDependencies['webpack-cli']")"
       make build-kotsadm
       cd ..
       
