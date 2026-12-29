@@ -267,13 +267,21 @@ func getLatestTagFromGithub(getReleases getReleaseFn, owner, repo string, match 
 	return s[len(s)-1].TagName, nil
 }
 
-func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
+// githubClientOptions returns the GitHub client options for the configured
+// auth token. go-github's WithAuthToken rejects an empty token, but an
+// exported-but-empty GITHUB_AUTH_TOKEN (common in CI when a secret is unset)
+// must keep requests anonymous, as the pre-v94 oauth2 transport did for an
+// empty access token.
+func githubClientOptions() []github.ClientOptionsFunc {
 	var options []github.ClientOptionsFunc
-	if token, ok := os.LookupEnv(githubAuthTokenEnvironmentVarName); ok {
+	if token, ok := os.LookupEnv(githubAuthTokenEnvironmentVarName); ok && token != "" {
 		options = append(options, github.WithAuthToken(token))
 	}
+	return options
+}
 
-	client, err := github.NewClient(options...)
+func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
+	client, err := github.NewClient(githubClientOptions()...)
 	if err != nil {
 		return nil, err
 	}

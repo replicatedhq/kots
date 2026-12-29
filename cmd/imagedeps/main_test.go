@@ -203,6 +203,38 @@ func TestFunctional(t *testing.T) {
 	}
 }
 
+func TestGithubClientOptions(t *testing.T) {
+	original, had := os.LookupEnv(githubAuthTokenEnvironmentVarName)
+	t.Cleanup(func() {
+		if had {
+			os.Setenv(githubAuthTokenEnvironmentVarName, original)
+		} else {
+			os.Unsetenv(githubAuthTokenEnvironmentVarName)
+		}
+	})
+
+	// No token configured: anonymous client.
+	os.Unsetenv(githubAuthTokenEnvironmentVarName)
+	require.Empty(t, githubClientOptions())
+	_, err := github.NewClient(githubClientOptions()...)
+	require.NoError(t, err)
+
+	// Exported-but-empty token (CI with an unset secret): go-github's
+	// WithAuthToken rejects an empty token at client construction, so the
+	// options must stay empty and requests anonymous, as the pre-v94
+	// oauth2 transport behaved for an empty access token.
+	os.Setenv(githubAuthTokenEnvironmentVarName, "")
+	require.Empty(t, githubClientOptions(), "an empty GITHUB_AUTH_TOKEN must not produce an auth option")
+	_, err = github.NewClient(githubClientOptions()...)
+	require.NoError(t, err, "client construction must stay anonymous for an empty token")
+
+	// Real token: authenticated client.
+	os.Setenv(githubAuthTokenEnvironmentVarName, "ghp_test_token")
+	require.Len(t, githubClientOptions(), 1)
+	_, err = github.NewClient(githubClientOptions()...)
+	require.NoError(t, err)
+}
+
 func copyDirFiles(inputDir string, outputDir string) error {
 	files, err := os.ReadDir(inputDir)
 	if err != nil {
