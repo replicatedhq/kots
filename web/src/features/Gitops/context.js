@@ -37,7 +37,7 @@ const GitOpsProvider = ({ children }) => {
 
   const provider = selectedService?.value;
 
-  const { data: freshGitops, refetch: fetchGitops } = useGitops();
+  const { refetch: fetchGitops } = useGitops();
 
   const getInitialOwnerRepo = (app) => {
     // fills out owner,repo... fields
@@ -128,22 +128,27 @@ const GitOpsProvider = ({ children }) => {
   };
 
   const getGitops = async () => {
-    await fetchGitops();
-    if (freshGitops?.enabled) {
+    // Read the awaited refetch result: the freshGitops closure value predates
+    // the refetch, so when the apps response lands first the enabled branch
+    // below would read a stale undefined and never populate the GitOps form
+    // state, leaving the "Disable GitOps for this app" link unrendered.
+    const result = await fetchGitops();
+    const currentGitops = result?.data;
+    if (currentGitops?.enabled) {
       getInitialOwnerRepo(selectedApp);
       const foundSelectedService = find(
         SERVICES,
-        (service) => service.value === freshGitops.provider
+        (service) => service.value === currentGitops.provider
       );
       setSelectedService(
         foundSelectedService ? foundSelectedService : selectedService
       );
-      setHostname(freshGitops.hostname || "");
-      setHttpPort(freshGitops.httpPort || "");
-      setSshPort(freshGitops.sshPort || "");
-      setGitops(freshGitops);
+      setHostname(currentGitops.hostname || "");
+      setHttpPort(currentGitops.httpPort || "");
+      setSshPort(currentGitops.sshPort || "");
+      setGitops(currentGitops);
     } else {
-      setGitops(freshGitops);
+      setGitops(currentGitops);
     }
   };
 
