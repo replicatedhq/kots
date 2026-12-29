@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/Masterminds/semver"
-	"github.com/google/go-github/v93/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/heroku/docker-registry-client/registry"
 	"golang.org/x/oauth2"
 )
