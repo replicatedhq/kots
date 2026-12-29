@@ -12,7 +12,6 @@ import (
 	"github.com/Masterminds/semver"
 	"github.com/google/go-github/v94/github"
 	"github.com/heroku/docker-registry-client/registry"
-	"golang.org/x/oauth2"
 )
 
 type ImageRef struct {
@@ -271,10 +270,7 @@ func getLatestTagFromGithub(getReleases getReleaseFn, owner, repo string, match 
 func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
 	var options []github.ClientOptionsFunc
 	if token, ok := os.LookupEnv(githubAuthTokenEnvironmentVarName); ok {
-		ts := oauth2.StaticTokenSource(
-			&oauth2.Token{AccessToken: token},
-		)
-		options = append(options, github.WithHTTPClient(oauth2.NewClient(context.Background(), ts)))
+		options = append(options, github.WithAuthToken(token))
 	}
 
 	client, err := github.NewClient(options...)
