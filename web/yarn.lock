@@ -2386,17 +2386,17 @@
   dependencies:
     remove-accents "0.4.2"
 
-"@tanstack/query-core@5.108.9":
-  version "5.108.9"
-  resolved "https://registry.yarnpkg.com/@tanstack/query-core/-/query-core-5.108.9.tgz#52e7004e32025bfd2419d5e4c48cff9066c5ee5f"
-  integrity sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==
+"@tanstack/query-core@5.109.0":
+  version "5.109.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/query-core/-/query-core-5.109.0.tgz#d74da7f6abb4a2fd6db22da808184b7e08db9e3e"
+  integrity sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==
 
-"@tanstack/react-query@^5.108.9":
-  version "5.108.9"
-  resolved "https://registry.yarnpkg.com/@tanstack/react-query/-/react-query-5.108.9.tgz#e2e3faca8349382cac921dd5516269d8bdb41b6b"
-  integrity sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==
+"@tanstack/react-query@^5.109.0":
+  version "5.109.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/react-query/-/react-query-5.109.0.tgz#c52412f98200006ba125d2b2c7da73012da8243e"
+  integrity sha512-qjyRLMe2kAm2yfoKdj+epKcQ/OcFggVDvDAr1MHxrOnoRKTx9oHqdynnVXjuIG8NsP861td1QvwD4OTesUSdwg==
   dependencies:
-    "@tanstack/query-core" "5.108.9"
+    "@tanstack/query-core" "5.109.0"
 
 "@tanstack/react-table@8.10.7":
   version "8.10.7"
