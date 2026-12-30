@@ -10,9 +10,8 @@ import (
 	"strings"
 
 	"github.com/Masterminds/semver"
-	"github.com/google/go-github/v93/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/heroku/docker-registry-client/registry"
-	"golang.org/x/oauth2"
 )
 
 type ImageRef struct {
@@ -268,16 +267,21 @@ func getLatestTagFromGithub(getReleases getReleaseFn, owner, repo string, match 
 	return s[len(s)-1].TagName, nil
 }
 
-func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
+// githubClientOptions returns the GitHub client options for the configured
+// auth token. go-github's WithAuthToken rejects an empty token, but an
+// exported-but-empty GITHUB_AUTH_TOKEN (common in CI when a secret is unset)
+// must keep requests anonymous, as the pre-v94 oauth2 transport did for an
+// empty access token.
+func githubClientOptions() []github.ClientOptionsFunc {
 	var options []github.ClientOptionsFunc
-	if token, ok := os.LookupEnv(githubAuthTokenEnvironmentVarName); ok {
-		ts := oauth2.StaticTokenSource(
-			&oauth2.Token{AccessToken: token},
-		)
-		options = append(options, github.WithHTTPClient(oauth2.NewClient(context.Background(), ts)))
+	if token, ok := os.LookupEnv(githubAuthTokenEnvironmentVarName); ok && token != "" {
+		options = append(options, github.WithAuthToken(token))
 	}
+	return options
+}
 
-	client, err := github.NewClient(options...)
+func getReleases(owner, repo string) ([]*github.RepositoryRelease, error) {
+	client, err := github.NewClient(githubClientOptions()...)
 	if err != nil {
 		return nil, err
 	}

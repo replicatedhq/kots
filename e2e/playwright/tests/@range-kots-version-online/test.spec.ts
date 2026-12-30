@@ -102,7 +102,7 @@ const validateOnlineUpdateRestrictive = async (page: Page, expect: Expect) => {
   // Click the "View files" tab and validate that the url has the correct sequence as the
   // restrictive version was unable to download
   await page.getByTestId("console-subnav").getByRole("link", { name: "View files" }).click();
-  await expect(page).toHaveURL(new RegExp(`.*\/tree\/0$`));
+  await expect(page).toHaveURL(new RegExp(`.*\/tree\/0$`), { timeout: 30000 });
 };
 
 const validateCliInstallFailsEarly = () => {

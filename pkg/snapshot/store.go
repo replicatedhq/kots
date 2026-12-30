@@ -75,6 +75,9 @@ type ConfigureStoreOptions struct {
 	Internal   bool
 	FileSystem *types.FileSystemConfig
 
+	// nil preserves the existing Other S3 checksum setting on re-save.
+	DisableS3Checksums *bool
+
 	KotsadmNamespace string
 	RegistryConfig   *kotsadmtypes.RegistryConfig
 
@@ -297,6 +300,9 @@ func buildNewStore(ctx context.Context, clientset kubernetes.Interface, existing
 		store.FileSystem = nil
 
 		store.Provider = "aws"
+		if options.DisableS3Checksums != nil {
+			store.Other.DisableChecksums = *options.DisableS3Checksums
+		}
 		if options.Other.AccessKeyID != "" {
 			store.Other.AccessKeyID = options.Other.AccessKeyID
 		}
@@ -491,11 +497,7 @@ func upsertGlobalStore(ctx context.Context, store *types.Store, kotsadmNamespace
 			return nil, errors.Wrap(err, "failed to ensure cloud credentials secret")
 		}
 	} else if store.Other != nil {
-		bsl.Spec.Config = map[string]string{
-			"region":           store.Other.Region,
-			"s3Url":            store.Other.Endpoint,
-			"s3ForcePathStyle": "true",
-		}
+		bsl.Spec.Config = otherS3Config(store.Other)
 
 		otherCredentials, err := BuildAWSCredentials(store.Other.AccessKeyID, store.Other.SecretAccessKey)
 		if err != nil {
@@ -1014,6 +1016,18 @@ func GetGlobalStore(ctx context.Context, kotsadmNamespace string, bsl *velerov1.
 	return &store, nil
 }
 
+func otherS3Config(other *types.StoreOther) map[string]string {
+	config := map[string]string{
+		"region":           other.Region,
+		"s3Url":            other.Endpoint,
+		"s3ForcePathStyle": "true",
+	}
+	if other.DisableChecksums {
+		config["checksumAlgorithm"] = ""
+	}
+	return config
+}
+
 func mapAWSBackupStorageLocationToStore(kotsadmVeleroBackendStorageLocation *velerov1.BackupStorageLocation, store *types.Store) error {
 	endpoint, isS3Compatible := kotsadmVeleroBackendStorageLocation.Spec.Config["s3Url"]
 	u, err := url.Parse(endpoint)
@@ -1063,12 +1077,19 @@ func mapAWSBackupStorageLocationToStore(kotsadmVeleroBackendStorageLocation *vel
 		return nil
 	}
 
-	store.Other = &types.StoreOther{
-		Region:   kotsadmVeleroBackendStorageLocation.Spec.Config["region"],
-		Endpoint: endpoint,
-	}
-
+	store.Other = otherS3FromConfig(kotsadmVeleroBackendStorageLocation.Spec.Config)
 	return nil
+}
+
+func otherS3FromConfig(config map[string]string) *types.StoreOther {
+	// An absent key uses the plugin default. Only the explicit empty value
+	// disables checksums and can be carried over to Embedded Cluster v3.
+	algorithm, present := config["checksumAlgorithm"]
+	return &types.StoreOther{
+		DisableChecksums: present && algorithm == "",
+		Region:           config["region"],
+		Endpoint:         config["s3Url"],
+	}
 }
 
 // FindBackupStoreLocation will find the backup storage location used by velero
