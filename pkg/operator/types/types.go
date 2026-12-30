@@ -21,7 +21,11 @@ const (
 	WaitForPropertiesAnnotation = "kots.io/wait-for-properties"
 )
 
+// PrepareHelmRelease runs immediately before installing or upgrading a chart.
+type PrepareHelmRelease func(name, namespace string, manifest []byte) error
+
 type DeployAppArgs struct {
+	PrepareHelmRelease           PrepareHelmRelease    `json:"-"`
 	AppID                        string                `json:"app_id"`
 	AppSlug                      string                `json:"app_slug"`
 	ClusterID                    string                `json:"cluster_id"`

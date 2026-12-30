@@ -31,51 +31,51 @@ type proxyConsumer struct {
 // Locate consumers in the final manifests. An SDK can be aliased, installed
 // via either HelmChart API, or override the namespace of the parent chart.
 // Never fan out credentials to the application's additional namespaces.
-func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, charts ...map[string][]byte) ([]proxyConsumer, error) {
+func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, releaseName, namespace string) ([]proxyConsumer, error) {
+	if !bytes.Contains(manifests, []byte(proxy.SecretName)) {
+		return nil, nil
+	}
 	consumers := map[string][]string{}
-	collect := func(data []byte) error {
-		if !bytes.Contains(data, []byte(proxy.SecretName)) {
-			return nil
+	namespaces := map[string]metav1.ObjectMeta{}
+	for _, doc := range util.ConvertToSingleDocs(manifests) {
+		if !bytes.Contains(doc, []byte(proxy.SecretName)) && (releaseName == "" || !bytes.Contains(doc, []byte("Namespace"))) {
+			continue
 		}
-		for _, doc := range util.ConvertToSingleDocs(data) {
-			if !bytes.Contains(doc, []byte(proxy.SecretName)) {
-				continue
-			}
-			var meta metav1.TypeMeta
-			if err := yaml.Unmarshal(doc, &meta); err != nil {
-				return fmt.Errorf("read proxy consumer type: %w", err)
-			}
-			if meta.APIVersion != "apps/v1" || meta.Kind != "Deployment" {
-				continue
-			}
-			var deployment appsv1.Deployment
-			if err := yaml.Unmarshal(doc, &deployment); err != nil {
-				return fmt.Errorf("read proxy consumer: %w", err)
-			}
-			if !usesProxySecret(&deployment, appSlug) {
-				continue
-			}
-			ns := deployment.Namespace
-			if ns == "" {
-				ns = util.AppNamespace()
-			}
-			consumers[ns] = append(consumers[ns], deployment.Name)
+		var meta metav1.TypeMeta
+		if err := yaml.Unmarshal(doc, &meta); err != nil {
+			return nil, fmt.Errorf("read proxy consumer type: %w", err)
 		}
-		return nil
-	}
-	if err := collect(manifests); err != nil {
-		return nil, err
-	}
-	for _, files := range charts {
-		for _, file := range files {
-			if err := collect(file); err != nil {
-				return nil, err
+		if releaseName != "" && meta.APIVersion == "v1" && meta.Kind == "Namespace" {
+			var ns corev1.Namespace
+			if err := yaml.Unmarshal(doc, &ns); err != nil {
+				return nil, fmt.Errorf("read release namespace: %w", err)
 			}
+			if ns.Annotations["helm.sh/hook"] == "" {
+				namespaces[ns.Name] = helmNamespace(ns, releaseName, namespace)
+			}
+			continue
 		}
+		if meta.APIVersion != "apps/v1" || meta.Kind != "Deployment" {
+			continue
+		}
+		var deployment appsv1.Deployment
+		if err := yaml.Unmarshal(doc, &deployment); err != nil {
+			return nil, fmt.Errorf("read proxy consumer: %w", err)
+		}
+		if !usesProxySecret(&deployment, appSlug) {
+			continue
+		}
+		ns := deployment.Namespace
+		if ns == "" {
+			ns = namespace
+		}
+		consumers[ns] = append(consumers[ns], deployment.Name)
 	}
 	var pending []proxyConsumer
 	for ns, names := range consumers {
-		secret, err := ensureProxySecret(ctx, client, ns, proxyValue("HTTP_PROXY"), proxyValue("HTTPS_PROXY"))
+		meta := namespaces[ns]
+		meta.Name = ns
+		secret, err := ensureProxySecret(ctx, client, meta, proxyValue("HTTP_PROXY"), proxyValue("HTTPS_PROXY"))
 		if err != nil {
 			return nil, fmt.Errorf("configure proxy in %s: %w", ns, err)
 		}
@@ -97,6 +97,19 @@ func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlu
 		}
 	}
 	return pending, nil
+}
+
+// A namespace declared in this release must already have Helm ownership
+// when the real install finds it. Never relabel an existing namespace.
+func helmNamespace(ns corev1.Namespace, releaseName, releaseNamespace string) metav1.ObjectMeta {
+	labels := map[string]string{}
+	maps.Copy(labels, ns.Labels)
+	labels["app.kubernetes.io/managed-by"] = "Helm"
+	annotations := map[string]string{}
+	maps.Copy(annotations, ns.Annotations)
+	annotations["meta.helm.sh/release-name"] = releaseName
+	annotations["meta.helm.sh/release-namespace"] = releaseNamespace
+	return metav1.ObjectMeta{Name: ns.Name, Labels: labels, Annotations: annotations}
 }
 
 func proxyValue(key string) string {
@@ -186,14 +199,15 @@ const proxySecretLabel = "replicated.com/sdk-proxy"
 
 // The proxy is shared by SDK releases in this namespace. Never adopt a
 // pre-existing Secret or write credentials to a Helm-managed manifest.
-func ensureProxySecret(ctx context.Context, client kubernetes.Interface, namespace, httpProxy, httpsProxy string) (*corev1.Secret, error) {
+func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta metav1.ObjectMeta, httpProxy, httpsProxy string) (*corev1.Secret, error) {
+	namespace := meta.Name
 	secrets := client.CoreV1().Secrets(namespace)
 	data := map[string][]byte{"HTTP_PROXY": []byte(httpProxy), "HTTPS_PROXY": []byte(httpsProxy)}
 	secret, err := secrets.Get(ctx, proxy.SecretName, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
 		// Helm and app identity can create their own namespace later in the deploy.
 		if _, err := client.CoreV1().Namespaces().Get(ctx, namespace, metav1.GetOptions{}); apierrors.IsNotFound(err) {
-			_, err = client.CoreV1().Namespaces().Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}, metav1.CreateOptions{})
+			_, err = client.CoreV1().Namespaces().Create(ctx, &corev1.Namespace{ObjectMeta: meta}, metav1.CreateOptions{})
 			if err != nil && !apierrors.IsAlreadyExists(err) {
 				return nil, fmt.Errorf("create namespace: %w", err)
 			}

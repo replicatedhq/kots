@@ -379,7 +379,7 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	}
 	base64EncodedManifests := base64.StdEncoding.EncodeToString(renderedManifests)
 
-	v1beta1ChartsArchive, chartFiles, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
+	v1beta1ChartsArchive, _, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to get rendered charts archive")
 	}
@@ -451,11 +451,8 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	o.client.ApplyNamespacesInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces, imagePullSecrets)
 	o.client.ApplyHooksInformer(kotsKinds.KotsApplication.Spec.AdditionalNamespaces)
 
-	helmFiles, err := apparchive.GetRenderedV1Beta2FileMap(deployedVersionArchive, downstreams.Name)
-	if err != nil {
-		return false, errors.Wrap(err, "read rendered helm charts for proxy configuration")
-	}
-	pendingProxyConsumers, err := ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, chartFiles, helmFiles)
+	ctx := context.Background()
+	pendingProxyConsumers, err := ensureProxySecrets(ctx, o.k8sClientset, app.Slug, renderedManifests, "", util.AppNamespace())
 	if err != nil {
 		return false, errors.Wrap(err, "prepare application proxy credentials")
 	}
@@ -478,6 +475,11 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 		AnnotateSlug:                 os.Getenv("ANNOTATE_SLUG") != "",
 		KotsKinds:                    kotsKinds,
 		PreviousKotsKinds:            previousKotsKinds,
+		PrepareHelmRelease: func(name, namespace string, manifest []byte) error {
+			pending, err := ensureProxySecrets(ctx, o.k8sClientset, app.Slug, manifest, name, namespace)
+			pendingProxyConsumers = append(pendingProxyConsumers, pending...)
+			return err
+		},
 	}
 
 	// Check if this is a V3 EC initial install that should skip deployment
@@ -503,7 +505,7 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	}
 	if deployed {
 		for _, consumer := range pendingProxyConsumers {
-			if err := consumer.seedVersion(context.Background(), o.k8sClientset, app.Slug); err != nil {
+			if err := consumer.seedVersion(ctx, o.k8sClientset, app.Slug); err != nil {
 				// The app is live. A missing baseline only costs an extra rollout
 				// when the next deployment reconciles this consumer.
 				logger.Warnf("failed to record initial proxy version for %s/%s: %v", consumer.namespace, consumer.name, err)

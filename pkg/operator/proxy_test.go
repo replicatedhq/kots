@@ -19,20 +19,21 @@ import (
 func TestProxySecret(t *testing.T) {
 	ctx := t.Context()
 	const ns = "application"
+	meta := metav1.ObjectMeta{Name: ns}
 	client := fake.NewSimpleClientset(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}})
 	const httpProxy = "http://example:user%40pass@proxy:3128"
-	secret, err := ensureProxySecret(ctx, client, ns, httpProxy, "")
+	secret, err := ensureProxySecret(ctx, client, meta, httpProxy, "")
 	require.NoError(t, err)
 	require.Equal(t, map[string][]byte{"HTTP_PROXY": []byte(httpProxy), "HTTPS_PROXY": {}}, secret.Data)
 	require.Equal(t, ns, secret.Namespace)
 
 	client.ClearActions()
-	_, err = ensureProxySecret(ctx, client, ns, httpProxy, "")
+	_, err = ensureProxySecret(ctx, client, meta, httpProxy, "")
 	require.NoError(t, err)
 	require.Len(t, client.Actions(), 1)
 	require.Equal(t, "get", client.Actions()[0].GetVerb())
 
-	_, err = ensureProxySecret(ctx, client, ns, "", "http://example:rotated@proxy:3128")
+	_, err = ensureProxySecret(ctx, client, meta, "", "http://example:rotated@proxy:3128")
 	require.NoError(t, err)
 	saved, err := client.CoreV1().Secrets(ns).Get(ctx, proxy.SecretName, metav1.GetOptions{})
 	require.NoError(t, err)
@@ -41,7 +42,7 @@ func TestProxySecret(t *testing.T) {
 
 	foreign := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: proxy.SecretName, Namespace: ns}, Data: map[string][]byte{"unrelated": []byte("preserve")}}
 	other := fake.NewSimpleClientset(foreign)
-	_, err = ensureProxySecret(ctx, other, ns, httpProxy, "")
+	_, err = ensureProxySecret(ctx, other, meta, httpProxy, "")
 	require.ErrorContains(t, err, "refusing to overwrite")
 	require.Len(t, other.Actions(), 1)
 }
@@ -92,7 +93,7 @@ spec:
 		Data:       map[string][]byte{"HTTPS_PROXY": []byte("stale")},
 	}
 	client := fake.NewSimpleClientset(&current, secret)
-	pending, err := ensureProxySecrets(ctx, client, "example", []byte(otherDeployment), nil, map[string][]byte{"app/all.yaml": []byte(unrelated + "---\n" + sdkProxyManifest)})
+	pending, err := ensureProxySecrets(ctx, client, "example", []byte(otherDeployment+"---\n"+unrelated+"---\n"+sdkProxyManifest), "parent", "target")
 	require.NoError(t, err)
 	require.Empty(t, pending)
 	secrets, err := client.CoreV1().Secrets("").List(ctx, metav1.ListOptions{})
@@ -107,23 +108,16 @@ spec:
 
 	dex := strings.NewReplacer("name: custom-sdk", "name: example-dex\n  labels: {kots.io/identity: example}", "namespace: app", "namespace: example-dex", "- name: replicated", "- name: dex").Replace(proxyDeploymentBase)
 	fresh := fake.NewSimpleClientset()
-	pending, err = ensureProxySecrets(ctx, fresh, "example", []byte(dex))
+	pending, err = ensureProxySecrets(ctx, fresh, "example", []byte(dex), "", "target")
 	require.NoError(t, err)
 	require.Len(t, pending, 1)
 	_, err = fresh.CoreV1().Secrets("example-dex").Get(ctx, proxy.SecretName, metav1.GetOptions{})
 	require.NoError(t, err)
 
 	// The plain-manifest and Helm v1beta1 paths use the same references.
-	for _, withHelm := range []bool{false, true} {
+	for _, release := range []string{"", "parent"} {
 		fresh := fake.NewSimpleClientset()
-		var raw []byte
-		var chart map[string][]byte
-		if withHelm {
-			chart = map[string][]byte{"deployment.yaml": []byte(sdkProxyManifest)}
-		} else {
-			raw = []byte(sdkProxyManifest)
-		}
-		pending, err := ensureProxySecrets(ctx, fresh, "example", raw, chart)
+		pending, err := ensureProxySecrets(ctx, fresh, "example", []byte(sdkProxyManifest), release, "target")
 		require.NoError(t, err)
 		require.Len(t, pending, 1)
 		_, err = fresh.CoreV1().Secrets("app").Get(ctx, proxy.SecretName, metav1.GetOptions{})
@@ -160,7 +154,7 @@ func TestProxyVersionAcrossDeploys(t *testing.T) {
 			}
 			prepare := func() ([]proxyConsumer, error) {
 				client.ClearActions()
-				return ensureProxySecrets(ctx, client, "example", nil, map[string][]byte{"app/all.yaml": []byte(sdkProxyManifest)})
+				return ensureProxySecrets(ctx, client, "example", []byte(sdkProxyManifest), "parent", "target")
 			}
 			unchanged := func() {
 				t.Helper()
@@ -212,6 +206,57 @@ func TestProxyVersionAcrossDeploys(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "18", live.Spec.Template.Annotations[proxyVersionAnnotation])
 			unchanged()
+		})
+	}
+}
+
+func TestHelmProxyNamespaceOwnership(t *testing.T) {
+	const declared = `apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+  labels: {purpose: sdk}
+  annotations: {example.org/custom: original}
+`
+	ctx := t.Context()
+	for _, tc := range []struct {
+		name, manifest  string
+		existing, owned bool
+	}{
+		{name: "parent declares namespace after deployment", manifest: declared, owned: true},
+		{name: "namespace declared by earlier chart", manifest: declared, existing: true},
+		{name: "unrelated namespace", manifest: strings.Replace(declared, "name: app", "name: elsewhere", 1)},
+		{name: "hook", manifest: strings.Replace(declared, "example.org/custom: original", "helm.sh/hook: pre-install", 1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := fake.NewSimpleClientset()
+			if tc.existing {
+				_, err := client.CoreV1().Namespaces().Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{
+					Name: "app", Annotations: map[string]string{"meta.helm.sh/release-name": "foundation"},
+				}}, metav1.CreateOptions{})
+				require.NoError(t, err)
+			}
+			_, err := ensureProxySecrets(ctx, client, "example", []byte(sdkProxyManifest+"---\n"+tc.manifest), "parent", "target")
+			require.NoError(t, err)
+			all, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+			require.NoError(t, err)
+			require.Len(t, all.Items, 1)
+			ns := all.Items[0]
+			require.Equal(t, "app", ns.Name)
+			switch {
+			case tc.owned:
+				require.Equal(t, "Helm", ns.Labels["app.kubernetes.io/managed-by"])
+				require.Equal(t, "parent", ns.Annotations["meta.helm.sh/release-name"])
+				require.Equal(t, "target", ns.Annotations["meta.helm.sh/release-namespace"])
+				require.Equal(t, "sdk", ns.Labels["purpose"])
+				require.Equal(t, "original", ns.Annotations["example.org/custom"])
+			case tc.existing:
+				require.Equal(t, map[string]string{"meta.helm.sh/release-name": "foundation"}, ns.Annotations)
+				require.Empty(t, ns.Labels)
+			default:
+				require.Empty(t, ns.Labels)
+				require.Empty(t, ns.Annotations)
+			}
 		})
 	}
 }

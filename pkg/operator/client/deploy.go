@@ -354,7 +354,7 @@ func (c *Client) ensureResourcesPresent(deployArgs operatortypes.DeployAppArgs) 
 	return &deployRes, nil
 }
 
-func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface) (*commandResult, error) {
+func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface, prepare operatortypes.PrepareHelmRelease) (*commandResult, error) {
 	orderedDirs, err := getSortedCharts(v1Beta1ChartsDir, v1beta2ChartsDir, kotsCharts, c.TargetNamespace, false)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get sorted charts")
@@ -372,7 +372,27 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 			installDir := filepath.Join(v1beta2ChartsDir, dir.Name)
 			chartPath := filepath.Join(installDir, fmt.Sprintf("%s-%s.tgz", dir.ChartName, dir.ChartVersion))
 			valuesPath := filepath.Join(installDir, "values.yaml")
-			args = append(args, chartPath, "-f", valuesPath)
+			args = append(args, chartPath)
+			// Reuse can replace the new chart defaults with the previous
+			// release's literal proxy. Supply just the SDK environment as
+			// explicit values, preserving vendor -f and --set precedence.
+			if dir.needsProxy {
+				explicit, implicit, err := proxyValueReuse(dir.UpgradeFlags, valuesPath)
+				if err != nil {
+					return nil, errors.Wrap(err, "check SDK proxy value reuse")
+				}
+				if implicit {
+					dir.UpgradeFlags = append(slices.Clone(dir.UpgradeFlags), "--reset-then-reuse-values")
+				}
+				if explicit || implicit {
+					path := filepath.Join(installDir, "sdk-proxy-values.json")
+					if err := os.WriteFile(path, dir.proxyValues, 0600); err != nil {
+						return nil, errors.Wrap(err, "write SDK proxy values")
+					}
+					args = append(args, "-f", path)
+				}
+			}
+			args = append(args, "-f", valuesPath)
 		} else {
 			return nil, errors.Errorf("unknown api version %s", dir.APIVersion)
 		}
@@ -400,6 +420,14 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 
 		if logger.DebugEnabled() {
 			args = append(args, "--debug")
+		}
+
+		// Removed releases are gone and lower-weight charts have already
+		// run. Either may have changed which namespaces exist.
+		if prepare != nil && dir.needsProxy {
+			if err := prepareHelmProxy(args, prepare); err != nil {
+				return nil, errors.Wrapf(err, "prepare proxy for release %s", dir.ReleaseName)
+			}
 		}
 
 		logger.Infof("running helm with arguments %v", args)
@@ -451,6 +479,8 @@ type orderedDir struct {
 	Namespace    string
 	UpgradeFlags []string
 	APIVersion   string
+	needsProxy   bool
+	proxyValues  []byte
 }
 
 func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface, targetNamespace string, isUninstall bool) ([]orderedDir, error) {
@@ -469,12 +499,14 @@ func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsChart
 			if err != nil {
 				return nil, errors.Wrapf(err, "failed to find chart name and version in %s", chartDir)
 			}
-			foundDirs = append(foundDirs, orderedDir{
-				Name:         dir.Name(),
-				ChartName:    chartName,
-				ChartVersion: chartVersion,
-				APIVersion:   "kots.io/v1beta1",
-			})
+			chart := orderedDir{Name: dir.Name(), ChartName: chartName, ChartVersion: chartVersion, APIVersion: "kots.io/v1beta1"}
+			if !isUninstall {
+				chart.needsProxy, err = renderedChartUsesProxy(chartDir)
+				if err != nil {
+					return nil, errors.Wrap(err, "inspect rendered chart for proxy references")
+				}
+			}
+			foundDirs = append(foundDirs, chart)
 		}
 	}
 
@@ -491,17 +523,12 @@ func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsChart
 				return nil, errors.Wrapf(err, "failed to find chart tgz in %s", chartDir)
 			}
 
-			chartName, chartVersion, err := findChartNameAndVersionInArchive(archivePath)
+			chart, err := readChartArchive(archivePath, !isUninstall)
 			if err != nil {
-				return nil, errors.Wrapf(err, "failed to find chart name and version in %s", archivePath)
+				return nil, errors.Wrapf(err, "failed to inspect chart %s", archivePath)
 			}
-
-			foundDirs = append(foundDirs, orderedDir{
-				Name:         dir.Name(),
-				ChartName:    chartName,
-				ChartVersion: chartVersion,
-				APIVersion:   "kots.io/v1beta2",
-			})
+			chart.Name = dir.Name()
+			foundDirs = append(foundDirs, chart)
 		}
 	}
 
@@ -607,18 +634,31 @@ func findChartTgz(dir string) (string, error) {
 	return "", errors.New("no tgz found")
 }
 
-func findChartNameAndVersionInArchive(archivePath string) (string, string, error) {
+func readChartArchive(archivePath string, forInstall bool) (orderedDir, error) {
+	chart := orderedDir{APIVersion: "kots.io/v1beta2"}
 	tmpDir, err := os.MkdirTemp("", "kots")
 	if err != nil {
-		return "", "", errors.Wrap(err, "failed to create temp dir")
+		return chart, errors.Wrap(err, "failed to create temp dir")
 	}
 	defer os.RemoveAll(tmpDir)
 
 	if err := archiveutil.ExtractTGZStripComponents(context.TODO(), archivePath, tmpDir, 1); err != nil {
-		return "", "", errors.Wrap(err, "failed to extract archive")
+		return chart, errors.Wrap(err, "failed to extract archive")
 	}
-
-	return findChartNameAndVersion(tmpDir)
+	chart.ChartName, chart.ChartVersion, err = findChartNameAndVersion(tmpDir)
+	if err != nil || !forInstall {
+		return chart, err
+	}
+	defaults, err := os.ReadFile(filepath.Join(tmpDir, "values.yaml"))
+	if os.IsNotExist(err) {
+		return chart, nil
+	}
+	if err != nil {
+		return chart, errors.Wrap(err, "read chart defaults")
+	}
+	chart.proxyValues, err = sdkProxyValues(defaults)
+	chart.needsProxy = len(chart.proxyValues) > 0
+	return chart, err
 }
 
 func (c *Client) uninstallWithHelm(v1Beta1ChartsDir, v1Beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface) error {
@@ -755,10 +795,11 @@ func findMatchingHelmCharts(chartsDir string, kotsCharts []helmchart.HelmChartIn
 				if err != nil {
 					return nil, errors.Wrapf(err, "failed to find chart tgz in %s", chartDir)
 				}
-				chartName, chartVersion, err = findChartNameAndVersionInArchive(archivePath)
+				chart, err := readChartArchive(archivePath, false)
 				if err != nil {
-					return nil, errors.Wrapf(err, "failed to find chart name and version in %s", chartDir)
+					return nil, errors.Wrapf(err, "failed to find chart name and version in %s", archivePath)
 				}
+				chartName, chartVersion = chart.ChartName, chart.ChartVersion
 			} else {
 				return nil, errors.Errorf("unknown api version %s", kotsChart.GetAPIVersion())
 			}
