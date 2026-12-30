@@ -10,6 +10,7 @@ import (
 	"github.com/replicatedhq/kots/pkg/kotsutil"
 	kotslicense "github.com/replicatedhq/kots/pkg/license"
 	"github.com/replicatedhq/kots/pkg/logger"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/pull"
 	registrytypes "github.com/replicatedhq/kots/pkg/registry/types"
 	"github.com/replicatedhq/kotskinds/pkg/licensewrapper"
@@ -128,6 +129,18 @@ func PullCmd() *cobra.Command {
 			}
 
 			log.Info("Kubernetes application files created in %s", renderDir)
+			if pullOptions.ExcludeAdminConsole && (proxy.HasCredentials(pullOptions.HTTPProxyEnvValue) || proxy.HasCredentials(pullOptions.HTTPSProxyEnvValue)) {
+				for _, dir := range []string{"base", "overlays"} {
+					needed, err := proxy.DirUsesSecret(path.Join(renderDir, dir))
+					if err != nil {
+						return errors.Wrap(err, "check for proxy Secret references")
+					}
+					if needed {
+						log.Info("%s", proxy.SetupInstructions)
+						break
+					}
+				}
+			}
 			if len(v.GetStringSlice("downstream")) == 0 {
 				log.Info("To deploy, run kubectl apply -k %s", path.Join(renderDir, "overlays", "midstream"))
 			} else if len(v.GetStringSlice("downstream")) == 1 {

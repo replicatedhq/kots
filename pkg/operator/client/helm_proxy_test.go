@@ -1,167 +1,195 @@
 package client
 
 import (
-	"errors"
+	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	"github.com/replicatedhq/kotskinds/apis/kots/v1beta1"
-	"github.com/replicatedhq/kotskinds/apis/kots/v1beta2"
 	"github.com/replicatedhq/kotskinds/pkg/helmchart"
+	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/require"
+	"helm.sh/helm/v4/pkg/action"
+	"helm.sh/helm/v4/pkg/chart/common"
+	"helm.sh/helm/v4/pkg/chart/v2/loader"
+	"helm.sh/helm/v4/pkg/cli"
+	"helm.sh/helm/v4/pkg/cli/values"
+	kubefake "helm.sh/helm/v4/pkg/kube/fake"
+	"helm.sh/helm/v4/pkg/postrenderer"
+	release "helm.sh/helm/v4/pkg/release/v1"
+	"helm.sh/helm/v4/pkg/storage"
+	"helm.sh/helm/v4/pkg/storage/driver"
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/yaml"
 )
 
-const proxyDefaults = `license: should-not-copy
-my-sdk:
-  namespaceOverride: default-sdk
-  extraEnv:
-  - name: HTTP_PROXY
-    valueFrom:
-      secretKeyRef: {name: replicated-sdk-proxy, key: HTTP_PROXY}
-  - name: NO_PROXY
-    value: .svc
-`
+func TestStandaloneSDKProxyValues(t *testing.T) {
+	ref := map[string]any{"name": proxy.SecretName, "key": "HTTPS_PROXY"}
+	env := []any{
+		map[string]any{"name": "HTTP_PROXY", "value": ""},
+		map[string]any{"name": "HTTPS_PROXY", "valueFrom": map[string]any{"secretKeyRef": ref}},
+		map[string]any{"name": "NO_PROXY", "value": ".svc"},
+	}
+	defaults := map[string]any{
+		"replicatedID": "id", "appID": "app", "isAirgap": false,
+		"license": "private", "extraEnv": env,
+	}
+	override, err := sdkProxyValues(defaults)
+	require.NoError(t, err)
+	var values map[string]any
+	require.NoError(t, json.Unmarshal(override, &values))
+	require.Equal(t, map[string]any{"extraEnv": env}, values)
 
-func TestSDKProxyValues(t *testing.T) {
-	const env = `{"extraEnv":[{"name":"HTTP_PROXY","valueFrom":{"secretKeyRef":{"name":"replicated-sdk-proxy","key":"HTTP_PROXY"}}},{"name":"NO_PROXY","value":".svc"}]}`
-	override, err := sdkProxyValues([]byte(proxyDefaults))
-	require.NoError(t, err)
-	require.JSONEq(t, `{"my-sdk":`+env+`}`, string(override))
-	standalone := strings.SplitN(proxyDefaults, "my-sdk:\n", 2)[1]
-	override, err = sdkProxyValues([]byte(standalone))
-	require.NoError(t, err)
-	require.JSONEq(t, env, string(override))
-	override, err = sdkProxyValues([]byte(strings.Replace(proxyDefaults, "key: HTTP_PROXY", "key: OTHER", 1)))
+	ref["key"] = "VENDOR_PROXY"
+	override, err = sdkProxyValues(defaults)
 	require.NoError(t, err)
 	require.Empty(t, override)
 }
 
-func TestHelmProxyInstallOrderAndValues(t *testing.T) {
+// Use Helm's own install and upgrade actions so a change to defaults alone
+// cannot pass this test when a previous release would supply the proxy.
+func TestHelmSDKProxyUpgrades(t *testing.T) {
+	const legacy = "http://test:previous-password@proxy"
+	const authenticated = "http://test:current-password@proxy"
+	const public = "http://proxy"
+	const deployment = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sdk
+  namespace: {{ .Values.namespaceOverride | default .Release.Namespace }}
+spec:
+  template:
+    spec:
+      containers:
+      - name: replicated
+        env: {{ .Values.extraEnv | toJson }}
+`
 	for _, tc := range []struct {
-		name               string
-		flags              []string
-		values             string
-		override, implicit bool
+		name           string
+		reuse          bool
+		steps          []string
+		vendorOverride bool
 	}{
-		{name: "reuse defaults", flags: []string{"--reuse-values"}, values: "foo: bar", override: true},
-		{name: "reuse config", flags: []string{"--reset-then-reuse-values=true"}, values: "{}", override: true},
-		{name: "implicit reuse keeps namespace and replaces old extraEnv", values: "{}", override: true, implicit: true},
-		{name: "set override", flags: []string{"--set", "my-sdk.namespaceOverride=effective"}, values: "{}"},
-		{name: "vendor values", flags: []string{"--reuse-values=false"}, values: "foo: bar"},
-		{name: "reset wins", flags: []string{"--reuse-values", "--reset-values"}, values: "{}"},
+		{"replace inline directly", true, []string{public}, false},
+		{"remove inline directly", true, []string{""}, false},
+		{"explicit reuse", true, []string{authenticated, public, ""}, false},
+		{"implicit reuse", false, []string{authenticated, "", public}, false},
+		{"current vendor override", true, []string{authenticated}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			flags := tc.flags
+			cfg := action.NewConfiguration()
+			cfg.KubeClient = &kubefake.PrintingKubeClient{Out: io.Discard}
+			cfg.Releases = storage.Init(driver.NewMemory())
+			cfg.Capabilities = common.DefaultCapabilities
 			root := t.TempDir()
-			makeChart := func(name, defaults string, weight int64) *v1beta2.HelmChart {
-				path := filepath.Join(root, name)
-				require.NoError(t, os.Mkdir(path, 0700))
+			path := filepath.Join(root, "parent.tgz")
+			vendor := filepath.Join(root, "values.yaml")
+			vendorValues := "{}"
+			if tc.vendorOverride {
+				vendorValues = "my-sdk: {namespaceOverride: another, extraEnv: [{name: VENDOR, value: keep}]}"
+			}
+			require.NoError(t, os.WriteFile(vendor, []byte(vendorValues), 0600))
+
+			for i, url := range append([]string{legacy}, tc.steps...) {
+				env := []corev1.EnvVar{proxy.Env("HTTP_PROXY", url), proxy.Env("HTTPS_PROXY", url), proxy.Env("NO_PROXY", ".svc")}
+				if i == 0 {
+					for j := range 2 {
+						env[j] = corev1.EnvVar{Name: env[j].Name, Value: legacy}
+					}
+				}
+				defaults, err := yaml.Marshal(map[string]any{"my-sdk": map[string]any{
+					"replicatedID": "id", "appID": "app", "isAirgap": false,
+					"license": "vendor-license", "extraEnv": env,
+				}})
+				require.NoError(t, err)
 				archive, err := util.FilesToTGZ(map[string]string{
-					name + "/Chart.yaml":  "name: " + name + "\nversion: 1.0.0\n",
-					name + "/values.yaml": defaults,
+					"parent/Chart.yaml":                                  "apiVersion: v2\nname: parent\nversion: 1.0.0\ndependencies:\n- name: replicated\n  alias: my-sdk\n  version: 1.0.0\n",
+					"parent/values.yaml":                                 string(defaults),
+					"parent/charts/replicated/Chart.yaml":                "apiVersion: v2\nname: replicated\nversion: 1.0.0\n",
+					"parent/charts/replicated/templates/deployment.yaml": deployment,
 				})
 				require.NoError(t, err)
-				require.NoError(t, os.WriteFile(filepath.Join(path, name+"-1.0.0.tgz"), archive, 0600))
-				require.NoError(t, os.WriteFile(filepath.Join(path, "values.yaml"), []byte(tc.values), 0600))
-				return &v1beta2.HelmChart{
-					TypeMeta: metav1.TypeMeta{APIVersion: "kots.io/v1beta2"},
-					Spec:     v1beta2.HelmChartSpec{Chart: v1beta2.ChartIdentifier{Name: name, ChartVersion: "1.0.0"}, ReleaseName: name, Weight: weight},
+				require.NoError(t, os.WriteFile(path, archive, 0600))
+				ch, err := loader.Load(path)
+				require.NoError(t, err)
+				if i == 0 {
+					install := action.NewInstall(cfg)
+					install.ReleaseName, install.Namespace = "app", "target"
+					_, err = install.Run(ch, map[string]any{"my-sdk": map[string]any{"namespaceOverride": "custom"}})
+					require.NoError(t, err)
+					continue
 				}
-			}
-			app := makeChart("app", proxyDefaults, 1)
-			app.Spec.HelmUpgradeFlags = flags
-			charts := []helmchart.HelmChartInterface{app, makeChart("foundation", "{}", -1)}
-			dir := t.TempDir()
-			t.Setenv("EVENTS", filepath.Join(dir, "events"))
-			prev := helmBinary
-			t.Cleanup(func() { helmBinary = prev })
-			helmBinary = filepath.Join(dir, "helm")
-			require.NoError(t, os.WriteFile(helmBinary, []byte(`#!/bin/sh
-echo "$*" >> "$EVENTS"
-case "$*" in
-  *--dry-run=server*) echo '{"name":"app","namespace":"target","manifest":"namespace: effective","chart":{"values":{"password":"sensitive"}}}' ;;
-esac
-`), 0700))
-			readEvents := func() []string {
-				b, err := os.ReadFile(os.Getenv("EVENTS"))
+				dir, err := readChartArchive(path, true)
 				require.NoError(t, err)
-				return strings.Split(strings.TrimSpace(string(b)), "\n")
-			}
-			c := &Client{TargetNamespace: util.AppNamespace()}
-			prepared := false
-			result, err := c.installWithHelm("", root, charts, func(name, ns string, manifest []byte) error {
-				require.Equal(t, "app", name)
-				require.Equal(t, "target", ns)
-				require.Equal(t, "namespace: effective", string(manifest))
-				events := readEvents()
-				require.Len(t, events, 2)
-				require.Contains(t, events[0], "upgrade -i foundation")
-				require.Contains(t, events[1], "--dry-run=server --hide-secret -i app")
-				prepared = true
-				return nil
-			})
-			require.NoError(t, err)
-			require.True(t, prepared)
-			require.False(t, result.hasErr)
-			require.Empty(t, result.multiStdout)
-			events := readEvents()
-			require.Len(t, events, 3)
-			require.Equal(t, "upgrade --dry-run=server --hide-secret "+strings.TrimPrefix(events[2], "upgrade ")+" --output=json", events[1])
-			require.Contains(t, events[2], strings.Join(flags, " "))
-			if tc.implicit {
-				require.Contains(t, events[2], "--reset-then-reuse-values")
-			}
-			if tc.override {
-				override := filepath.Join(root, "app", "sdk-proxy-values.json")
-				require.Contains(t, events[2], "-f "+override+" -f "+filepath.Join(root, "app", "values.yaml"))
-				data, err := os.ReadFile(override)
+				require.NotContains(t, string(dir.proxyValues), "vendor-license")
+				require.Equal(t, url == authenticated, dir.needsProxy)
+				if tc.reuse {
+					dir.UpgradeFlags = []string{"--reuse-values"}
+				}
+				args, err := proxyValueArgs(dir, vendor)
 				require.NoError(t, err)
-				require.Contains(t, string(data), "replicated-sdk-proxy")
-				require.NotContains(t, string(data), "should-not-copy")
-			} else {
-				require.NotContains(t, events[2], "--reset-then-reuse-values")
-				require.NotContains(t, events[2], "sdk-proxy-values")
+				upgrade := action.NewUpgrade(cfg)
+				upgrade.Namespace = "target"
+				var opts values.Options
+				flags := pflag.NewFlagSet("upgrade", pflag.ContinueOnError)
+				flags.StringSliceVarP(&opts.ValueFiles, "values", "f", nil, "")
+				flags.BoolVar(&upgrade.ReuseValues, "reuse-values", false, "")
+				flags.BoolVar(&upgrade.ResetThenReuseValues, "reset-then-reuse-values", false, "")
+				require.NoError(t, flags.Parse(append(append(args, "-f", vendor), dir.UpgradeFlags...)))
+				input, err := opts.MergeValues(nil)
+				require.NoError(t, err)
+				result, err := upgrade.Run("app", ch, input)
+				require.NoError(t, err)
+				manifest := result.(*release.Release).Manifest
+				require.NotContains(t, manifest, "password")
+				var d appsv1.Deployment
+				require.NoError(t, yaml.Unmarshal([]byte(manifest), &d))
+				wantNamespace := "custom"
+				if tc.vendorOverride {
+					wantNamespace = "another"
+					env = []corev1.EnvVar{{Name: "VENDOR", Value: "keep"}}
+				}
+				require.Equal(t, wantNamespace, d.Namespace)
+				require.Equal(t, env, d.Spec.Template.Spec.Containers[0].Env, "upgrade %d", i)
 			}
-			_, err = c.installWithHelm("", root, charts, func(string, string, []byte) error { return errors.New("cannot create secret") })
-			require.ErrorContains(t, err, "cannot create secret")
-			require.Len(t, readEvents(), 5, "must stop before installing the SDK")
 		})
 	}
 }
 
-func TestHelmProxyRenderedChartPreviewFailure(t *testing.T) {
+// Helm supports one post-renderer. Refuse a conflicting flag before
+// invoking Helm so an SDK cannot be installed without its required Secret.
+func TestHelmProxyPostRenderer(t *testing.T) {
 	root := t.TempDir()
-	chart := filepath.Join(root, "sdk")
+	chart := filepath.Join(root, "app")
 	require.NoError(t, os.MkdirAll(filepath.Join(chart, "templates"), 0700))
-	require.NoError(t, os.WriteFile(filepath.Join(chart, "Chart.yaml"), []byte("name: sdk\nversion: 1.0.0\n"), 0600))
-	require.NoError(t, os.WriteFile(filepath.Join(chart, "templates", "deployment.yaml"), []byte(proxyDefaults), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(chart, "Chart.yaml"), []byte("name: app\nversion: 1.0.0"), 0600))
+	template := filepath.Join(chart, "templates", "deployment.yaml")
+	require.NoError(t, os.WriteFile(template, []byte("secretKeyRef: {name: replicated-sdk-proxy, key: HTTPS_PROXY}"), 0600))
 	charts := []helmchart.HelmChartInterface{&v1beta1.HelmChart{
 		TypeMeta:   metav1.TypeMeta{APIVersion: "kots.io/v1beta1"},
-		ObjectMeta: metav1.ObjectMeta{Name: "sdk"},
-		Spec:       v1beta1.HelmChartSpec{Chart: v1beta1.ChartIdentifier{Name: "sdk", ChartVersion: "1.0.0"}},
+		ObjectMeta: metav1.ObjectMeta{Name: "app"},
+		Spec:       v1beta1.HelmChartSpec{Chart: v1beta1.ChartIdentifier{Name: "app", ChartVersion: "1.0.0"}},
 	}}
+	dirs, err := getSortedCharts(root, "", charts, "target", false)
+	require.NoError(t, err)
+	require.Len(t, dirs, 1)
+	dir := dirs[0]
+	require.True(t, dir.needsProxy)
+	plugins, err := proxyPostRenderer(t.TempDir(), dir)
+	require.NoError(t, err)
+	t.Setenv("HELM_PLUGINS", plugins)
+	_, err = postrenderer.NewPostRendererPlugin(cli.New(), "kots-sdk-proxy")
+	require.NoError(t, err)
 
-	prev := helmBinary
-	t.Cleanup(func() { helmBinary = prev })
-	helmBinary = filepath.Join(t.TempDir(), "helm")
-	require.NoError(t, os.WriteFile(helmBinary, []byte(`#!/bin/sh
-case "$*" in
-  *--dry-run=server*)
-    echo 'sensitive preview'
-    echo 'sensitive values' >&2
-    exit 1
-    ;;
-esac
-`), 0700))
-	c := &Client{TargetNamespace: util.AppNamespace()}
-	_, err := c.installWithHelm(root, "", charts, func(string, string, []byte) error {
-		t.Fatal("cannot prepare credentials from a failed preview")
-		return nil
-	})
-	require.ErrorContains(t, err, "preview Helm release")
-	require.NotContains(t, err.Error(), "sensitive")
+	for _, flag := range []string{"--post-renderer=vendor", "--dry-run=server"} {
+		dir.UpgradeFlags = []string{flag}
+		_, err = proxyPostRenderer(t.TempDir(), dir)
+		require.ErrorContains(t, err, "cannot be combined")
+	}
 }

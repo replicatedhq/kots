@@ -1,54 +1,29 @@
 package client
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
+	"path/filepath"
 	"strings"
 
-	operatortypes "github.com/replicatedhq/kots/pkg/operator/types"
 	"github.com/replicatedhq/kots/pkg/proxy"
-	"github.com/replicatedhq/kots/pkg/util"
 	"helm.sh/helm/v4/pkg/chart/v2/loader"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"sigs.k8s.io/yaml"
+	"helm.sh/helm/v4/pkg/cli"
 )
-
-// v1beta1 charts already contain the rendered Deployments.
-func renderedChartUsesProxy(dir string) (bool, error) {
-	files, err := util.GetFilesMap(dir)
-	if err != nil {
-		return false, err
-	}
-	for _, file := range files {
-		if bytes.Contains(file, []byte(proxy.SecretName)) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
 
 // configureChart writes the SDK's extraEnv at the root or under the
 // dependency name (possibly an alias). Never copy the rest of the chart
 // defaults, which may include credentials and unrelated vendor settings.
-func sdkProxyValues(defaults []byte) ([]byte, error) {
-	if !bytes.Contains(defaults, []byte(proxy.SecretName)) {
-		return nil, nil
-	}
-	var values map[string]any
-	if err := yaml.Unmarshal(defaults, &values); err != nil {
-		return nil, errors.New("cannot read SDK proxy values")
-	}
+func sdkProxyValues(values map[string]any) ([]byte, error) {
 	overrides := map[string]any{}
-	if env := proxyEnv(values); env != nil {
+	if env := proxy.SDKEnv(values); env != nil {
 		overrides["extraEnv"] = env
 	}
 	for key, value := range values {
 		if child, ok := value.(map[string]any); ok {
-			if env := proxyEnv(child); env != nil {
+			if env := proxy.SDKEnv(child); env != nil {
 				overrides[key] = map[string]any{"extraEnv": env}
 			}
 		}
@@ -59,81 +34,68 @@ func sdkProxyValues(defaults []byte) ([]byte, error) {
 	return json.Marshal(overrides)
 }
 
-func proxyEnv(values map[string]any) []any {
-	env, _ := values["extraEnv"].([]any)
-	for _, item := range env {
-		entry, _ := item.(map[string]any)
-		name, _, _ := unstructured.NestedString(entry, "valueFrom", "secretKeyRef", "name")
-		key, _, _ := unstructured.NestedString(entry, "valueFrom", "secretKeyRef", "key")
-		if name == proxy.SecretName && (key == "HTTP_PROXY" || key == "HTTPS_PROXY") && entry["name"] == key {
-			return env
+// Reuse can replace even the SDK's chart defaults with a previous proxy.
+// Pass this version's entire KOTS list first, including empty settings.
+// Helm still applies the vendor's values file and --set flags on top.
+func proxyValueArgs(dir orderedDir, valuesPath string) ([]string, error) {
+	path := filepath.Join(filepath.Dir(valuesPath), "sdk-proxy-values.json")
+	if err := os.WriteFile(path, dir.proxyValues, 0600); err != nil {
+		return nil, err
+	}
+	args := []string{"-f", path}
+	// With no user values, Helm would implicitly merge the previous
+	// config. Keep that behavior when adding our own file. Explicit
+	// --reset-values and --reuse-values take precedence over this flag.
+	for _, flag := range dir.UpgradeFlags {
+		if strings.HasPrefix(flag, "--set") || strings.HasPrefix(flag, "--values") || strings.HasPrefix(flag, "-f") {
+			return args, nil
 		}
-	}
-	return nil
-}
-
-// With no new values Helm implicitly reuses the previous release config.
-// An SDK override file would disable that behavior, so make reuse explicit
-// in that case. Otherwise leave the caller's reset/reuse policy intact.
-func proxyValueReuse(flags []string, valuesPath string) (explicit, implicit bool, err error) {
-	var reuse, resetThenReuse, reset, hasValues bool
-	for _, flag := range flags {
-		name, value, assigned := strings.Cut(flag, "=")
-		enabled, _ := strconv.ParseBool(value)
-		switch name {
-		case "--reuse-values":
-			reuse = !assigned || enabled
-		case "--reset-then-reuse-values":
-			resetThenReuse = !assigned || enabled
-		case "--reset-values":
-			reset = !assigned || enabled
-		case "--values", "--set", "--set-string", "--set-file", "--set-json", "--set-literal":
-			hasValues = true
-		default:
-			if strings.HasPrefix(flag, "-f") {
-				hasValues = true
-			}
-		}
-	}
-	if reset {
-		return false, false, nil
-	}
-	if reuse || resetThenReuse || hasValues {
-		return reuse || resetThenReuse, false, nil
 	}
 	file, err := os.Open(valuesPath)
 	if err != nil {
-		return false, false, err
+		return nil, err
 	}
 	defer file.Close()
 	values, err := loader.LoadValues(file)
 	if err != nil {
-		return false, false, errors.New("cannot read Helm chart values")
+		return nil, errors.New("cannot read Helm chart values")
 	}
-	return false, len(values) == 0, nil
+	if len(values) == 0 {
+		args = append(args, "--reset-then-reuse-values")
+	}
+	return args, nil
 }
 
-// A saved install render cannot account for reused release values, upgrade
-// flags or the current cluster. Ask the same Helm binary for the effective
-// manifest. Never log or save the preview: even with --hide-secret, Helm
-// can include the previous release's plaintext defaults in its JSON.
-func prepareHelmProxy(args []string, prepare operatortypes.PrepareHelmRelease) error {
-	for _, arg := range args {
-		if arg == "--dry-run" || strings.HasPrefix(arg, "--dry-run=") {
-			return errors.New("cannot override --dry-run for SDK proxy preparation")
+// Register the running kotsadm binary only for this invocation. A server
+// dry run cannot render resources whose CRDs are installed by this chart.
+func proxyPostRenderer(root string, dir orderedDir) (string, error) {
+	for _, flag := range dir.UpgradeFlags {
+		name, _, _ := strings.Cut(flag, "=")
+		switch name {
+		case "--dry-run", "--post-renderer", "--post-renderer-args":
+			return "", fmt.Errorf("%s cannot be combined with the authenticated SDK proxy post-renderer", name)
 		}
 	}
-	preview := []string{"upgrade", "--dry-run=server", "--hide-secret"}
-	preview = append(preview, args[1:]...)
-	stdout, _, err := runHelm(append(preview, "--output=json")...)
+	executable, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("preview Helm release: %w", err)
+		return "", err
 	}
-	var release struct {
-		Name, Namespace, Manifest string
+	plugin := filepath.Join(root, "kots-sdk-proxy")
+	if err := os.Mkdir(plugin, 0700); err != nil {
+		return "", err
 	}
-	if err := json.Unmarshal(stdout, &release); err != nil || release.Name == "" || release.Namespace == "" {
-		return errors.New("invalid Helm release preview")
+	manifest := fmt.Sprintf(`apiVersion: v1
+type: postrenderer/v1
+name: kots-sdk-proxy
+version: 1.0.0
+runtime: subprocess
+runtimeConfig:
+  platformCommand:
+  - command: %q
+    args: ["sdk-proxy", %q, %q]
+`, executable, dir.ReleaseName, dir.Namespace)
+	if err := os.WriteFile(filepath.Join(plugin, "plugin.yaml"), []byte(manifest), 0600); err != nil {
+		return "", err
 	}
-	return prepare(release.Name, release.Namespace, []byte(release.Manifest))
+	return root + string(os.PathListSeparator) + cli.New().PluginsDirectory, nil
 }

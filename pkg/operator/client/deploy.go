@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -17,15 +18,16 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/appstate"
 	"github.com/replicatedhq/kots/pkg/archives"
-	"github.com/replicatedhq/kots/pkg/archiveutil"
 	"github.com/replicatedhq/kots/pkg/helm"
 	"github.com/replicatedhq/kots/pkg/k8sutil"
 	"github.com/replicatedhq/kots/pkg/logger"
 	"github.com/replicatedhq/kots/pkg/operator/applier"
 	operatortypes "github.com/replicatedhq/kots/pkg/operator/types"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	"github.com/replicatedhq/kotskinds/pkg/helmchart"
 	"go.yaml.in/yaml/v3"
+	"helm.sh/helm/v4/pkg/chart/v2/loader"
 	corev1 "k8s.io/api/core/v1"
 	kuberneteserrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -50,10 +52,17 @@ var (
 // runHelm runs helm with the given args. On shutdown, helm gets SIGTERM instead of being killed.
 // helm upgrade/install handles SIGTERM by marking the release as failed rather than leaving it pending.
 func runHelm(args ...string) ([]byte, []byte, error) {
+	return runHelmWithPlugins("", args...)
+}
+
+func runHelmWithPlugins(plugins string, args ...string) ([]byte, []byte, error) {
 	helmRunning.RLock()
 	defer helmRunning.RUnlock()
 
 	cmd := exec.CommandContext(helmCtx, helmBinary, args...)
+	if plugins != "" {
+		cmd.Env = append(os.Environ(), "HELM_PLUGINS="+plugins)
+	}
 	cmd.Cancel = func() error {
 		return cmd.Process.Signal(syscall.SIGTERM)
 	}
@@ -354,7 +363,7 @@ func (c *Client) ensureResourcesPresent(deployArgs operatortypes.DeployAppArgs) 
 	return &deployRes, nil
 }
 
-func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface, prepare operatortypes.PrepareHelmRelease) (*commandResult, error) {
+func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface) (*commandResult, error) {
 	orderedDirs, err := getSortedCharts(v1Beta1ChartsDir, v1beta2ChartsDir, kotsCharts, c.TargetNamespace, false)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get sorted charts")
@@ -373,24 +382,12 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 			chartPath := filepath.Join(installDir, fmt.Sprintf("%s-%s.tgz", dir.ChartName, dir.ChartVersion))
 			valuesPath := filepath.Join(installDir, "values.yaml")
 			args = append(args, chartPath)
-			// Reuse can replace the new chart defaults with the previous
-			// release's literal proxy. Supply just the SDK environment as
-			// explicit values, preserving vendor -f and --set precedence.
-			if dir.needsProxy {
-				explicit, implicit, err := proxyValueReuse(dir.UpgradeFlags, valuesPath)
+			if len(dir.proxyValues) > 0 {
+				values, err := proxyValueArgs(dir, valuesPath)
 				if err != nil {
-					return nil, errors.Wrap(err, "check SDK proxy value reuse")
+					return nil, errors.Wrap(err, "prepare SDK proxy values")
 				}
-				if implicit {
-					dir.UpgradeFlags = append(slices.Clone(dir.UpgradeFlags), "--reset-then-reuse-values")
-				}
-				if explicit || implicit {
-					path := filepath.Join(installDir, "sdk-proxy-values.json")
-					if err := os.WriteFile(path, dir.proxyValues, 0600); err != nil {
-						return nil, errors.Wrap(err, "write SDK proxy values")
-					}
-					args = append(args, "-f", path)
-				}
+				args = append(args, values...)
 			}
 			args = append(args, "-f", valuesPath)
 		} else {
@@ -422,16 +419,22 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 			args = append(args, "--debug")
 		}
 
-		// Removed releases are gone and lower-weight charts have already
-		// run. Either may have changed which namespaces exist.
-		if prepare != nil && dir.needsProxy {
-			if err := prepareHelmProxy(args, prepare); err != nil {
+		var plugins string
+		if dir.needsProxy {
+			root, err := os.MkdirTemp("", "kots-helm-plugins-")
+			if err != nil {
+				return nil, err
+			}
+			defer os.RemoveAll(root)
+			plugins, err = proxyPostRenderer(root, dir)
+			if err != nil {
 				return nil, errors.Wrapf(err, "prepare proxy for release %s", dir.ReleaseName)
 			}
+			args = append(args, "--post-renderer", "kots-sdk-proxy")
 		}
 
 		logger.Infof("running helm with arguments %v", args)
-		stdout, stderr, err := runHelm(args...)
+		stdout, stderr, err := runHelmWithPlugins(plugins, args...)
 		if err != nil {
 			logger.Infof("stdout (helm install) = %s", stdout)
 			logger.Infof("stderr (helm install) = %s", stderr)
@@ -501,7 +504,7 @@ func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsChart
 			}
 			chart := orderedDir{Name: dir.Name(), ChartName: chartName, ChartVersion: chartVersion, APIVersion: "kots.io/v1beta1"}
 			if !isUninstall {
-				chart.needsProxy, err = renderedChartUsesProxy(chartDir)
+				chart.needsProxy, err = proxy.DirUsesSecret(chartDir)
 				if err != nil {
 					return nil, errors.Wrap(err, "inspect rendered chart for proxy references")
 				}
@@ -636,28 +639,16 @@ func findChartTgz(dir string) (string, error) {
 
 func readChartArchive(archivePath string, forInstall bool) (orderedDir, error) {
 	chart := orderedDir{APIVersion: "kots.io/v1beta2"}
-	tmpDir, err := os.MkdirTemp("", "kots")
+	loaded, err := loader.Load(archivePath)
 	if err != nil {
-		return chart, errors.Wrap(err, "failed to create temp dir")
+		return chart, errors.Wrap(err, "load Helm chart")
 	}
-	defer os.RemoveAll(tmpDir)
-
-	if err := archiveutil.ExtractTGZStripComponents(context.TODO(), archivePath, tmpDir, 1); err != nil {
-		return chart, errors.Wrap(err, "failed to extract archive")
-	}
-	chart.ChartName, chart.ChartVersion, err = findChartNameAndVersion(tmpDir)
-	if err != nil || !forInstall {
-		return chart, err
-	}
-	defaults, err := os.ReadFile(filepath.Join(tmpDir, "values.yaml"))
-	if os.IsNotExist(err) {
+	chart.ChartName, chart.ChartVersion = loaded.Name(), loaded.Metadata.Version
+	if !forInstall {
 		return chart, nil
 	}
-	if err != nil {
-		return chart, errors.Wrap(err, "read chart defaults")
-	}
-	chart.proxyValues, err = sdkProxyValues(defaults)
-	chart.needsProxy = len(chart.proxyValues) > 0
+	chart.proxyValues, err = sdkProxyValues(loaded.Values)
+	chart.needsProxy = bytes.Contains(chart.proxyValues, []byte(proxy.SecretName))
 	return chart, err
 }
 

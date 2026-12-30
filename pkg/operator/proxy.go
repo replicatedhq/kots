@@ -3,41 +3,59 @@ package operator
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"strings"
 
 	identitydeploy "github.com/replicatedhq/kots/pkg/identity/deploy"
 	identitytypes "github.com/replicatedhq/kots/pkg/identity/types"
+	"github.com/replicatedhq/kots/pkg/k8sutil"
 	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
+	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 	"sigs.k8s.io/yaml"
 )
 
 const proxyVersionAnnotation = "replicated.com/proxy-version"
 
-type proxyConsumer struct {
-	namespace, name, version string
+// PostRenderProxy runs as a Helm post-renderer in the kotsadm binary.
+// Helm supplies the final manifests after processing the release's values,
+// dependencies and CRDs, but before sending the workloads to Kubernetes.
+func PostRenderProxy(ctx context.Context, releaseName, namespace string, in io.Reader, out io.Writer) error {
+	manifests, err := io.ReadAll(in)
+	if err != nil {
+		return err
+	}
+	client, err := k8sutil.GetClientset()
+	if err != nil {
+		return err
+	}
+	manifests, err = ensureProxySecrets(ctx, client, "", manifests, releaseName, namespace)
+	if err != nil {
+		return err
+	}
+	_, err = out.Write(manifests)
+	return err
 }
 
 // Locate consumers in the final manifests. An SDK can be aliased, installed
 // via either HelmChart API, or override the namespace of the parent chart.
 // Never fan out credentials to the application's additional namespaces.
-func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, releaseName, namespace string) ([]proxyConsumer, error) {
+func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlug string, manifests []byte, releaseName, namespace string) ([]byte, error) {
 	if !bytes.Contains(manifests, []byte(proxy.SecretName)) {
-		return nil, nil
+		return manifests, nil
 	}
-	consumers := map[string][]string{}
+	docs := util.ConvertToSingleDocs(manifests)
+	consumers := map[string][]int{}
 	namespaces := map[string]metav1.ObjectMeta{}
-	for _, doc := range util.ConvertToSingleDocs(manifests) {
+	for i, doc := range docs {
 		if !bytes.Contains(doc, []byte(proxy.SecretName)) && (releaseName == "" || !bytes.Contains(doc, []byte("Namespace"))) {
 			continue
 		}
@@ -69,34 +87,36 @@ func ensureProxySecrets(ctx context.Context, client kubernetes.Interface, appSlu
 		if ns == "" {
 			ns = namespace
 		}
-		consumers[ns] = append(consumers[ns], deployment.Name)
+		consumers[ns] = append(consumers[ns], i)
 	}
-	var pending []proxyConsumer
-	for ns, names := range consumers {
+	if len(consumers) == 0 {
+		return manifests, nil
+	}
+	for ns, indexes := range consumers {
 		meta := namespaces[ns]
 		meta.Name = ns
 		secret, err := ensureProxySecret(ctx, client, meta, proxyValue("HTTP_PROXY"), proxyValue("HTTPS_PROXY"))
 		if err != nil {
 			return nil, fmt.Errorf("configure proxy in %s: %w", ns, err)
 		}
-		for _, name := range names {
-			consumer := proxyConsumer{namespace: ns, name: name, version: secret.ResourceVersion}
-			d, err := consumer.deployment(ctx, client, appSlug)
+		// Make rotation part of the normal apply. An unchanged Secret gives
+		// the same template, even after a failed install or rollout retry.
+		for _, i := range indexes {
+			d, err := kyaml.Parse(string(docs[i]))
 			if err != nil {
 				return nil, err
 			}
-			if d == nil {
-				// New installs and upgrades from inline values first consume
-				// the Secret when DeployApp applies the new pod template.
-				pending = append(pending, consumer)
-				continue
+			if err := d.PipeE(kyaml.Lookup("spec", "template"), kyaml.SetAnnotation(proxyVersionAnnotation, secret.ResourceVersion)); err != nil {
+				return nil, err
 			}
-			if err := consumer.setVersion(ctx, client, d, true); err != nil {
-				return nil, fmt.Errorf("refresh proxy environment in %s/%s: %w", ns, name, err)
+			doc, err := d.String()
+			if err != nil {
+				return nil, err
 			}
+			docs[i] = []byte(doc)
 		}
 	}
-	return pending, nil
+	return bytes.Join(docs, []byte("\n---\n")), nil
 }
 
 // A namespace declared in this release must already have Helm ownership
@@ -107,6 +127,7 @@ func helmNamespace(ns corev1.Namespace, releaseName, releaseNamespace string) me
 	labels["app.kubernetes.io/managed-by"] = "Helm"
 	annotations := map[string]string{}
 	maps.Copy(annotations, ns.Annotations)
+	delete(annotations, "postrenderer.helm.sh/postrender-filename")
 	annotations["meta.helm.sh/release-name"] = releaseName
 	annotations["meta.helm.sh/release-namespace"] = releaseNamespace
 	return metav1.ObjectMeta{Name: ns.Name, Labels: labels, Annotations: annotations}
@@ -123,7 +144,7 @@ func proxyValue(key string) string {
 // an unrelated workload. The SDK's downward API fields survive chart aliases,
 // name overrides and registry rewrites. Dex has a KOTS-owned name and namespace.
 func usesProxySecret(d *appsv1.Deployment, appSlug string) bool {
-	identity := d.Labels[identitydeploy.KotsIdentityLabelKey] == appSlug &&
+	identity := appSlug != "" && d.Labels[identitydeploy.KotsIdentityLabelKey] == appSlug &&
 		d.Namespace == identitytypes.Namespace(appSlug) && d.Name == identitytypes.DeploymentName(appSlug)
 	for _, c := range d.Spec.Template.Spec.Containers {
 		var hasProxy, sdkNamespace, sdkPod bool
@@ -148,51 +169,6 @@ func usesProxySecret(d *appsv1.Deployment, appSlug string) bool {
 		}
 	}
 	return false
-}
-
-func (c proxyConsumer) deployment(ctx context.Context, client kubernetes.Interface, appSlug string) (*appsv1.Deployment, error) {
-	d, err := client.AppsV1().Deployments(c.namespace).Get(ctx, c.name, metav1.GetOptions{})
-	if apierrors.IsNotFound(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("get proxy consumer %s/%s: %w", c.namespace, c.name, err)
-	}
-	if !usesProxySecret(d, appSlug) {
-		return nil, nil
-	}
-	return d, nil
-}
-
-// The first pods already read the current Secret. Record their baseline on the
-// Deployment itself so setting it doesn't cause another rollout.
-func (c proxyConsumer) seedVersion(ctx context.Context, client kubernetes.Interface, appSlug string) error {
-	d, err := c.deployment(ctx, client, appSlug)
-	if err != nil || d == nil {
-		return err
-	}
-	return c.setVersion(ctx, client, d, false)
-}
-
-// Compare the live version even if the Secret didn't change on this attempt.
-// A previous attempt may have updated the Secret but failed to patch the pods.
-func (c proxyConsumer) setVersion(ctx context.Context, client kubernetes.Interface, d *appsv1.Deployment, rollout bool) error {
-	if d.Annotations[proxyVersionAnnotation] == c.version || d.Spec.Template.Annotations[proxyVersionAnnotation] == c.version {
-		return nil
-	}
-	annotations := map[string]string{proxyVersionAnnotation: c.version}
-	patch := map[string]any{"metadata": map[string]any{"annotations": annotations}}
-	if rollout {
-		patch["spec"] = map[string]any{"template": map[string]any{
-			"metadata": map[string]any{"annotations": annotations},
-		}}
-	}
-	data, err := json.Marshal(patch)
-	if err != nil {
-		return err
-	}
-	_, err = client.AppsV1().Deployments(c.namespace).Patch(ctx, c.name, types.MergePatchType, data, metav1.PatchOptions{})
-	return err
 }
 
 const proxySecretLabel = "replicated.com/sdk-proxy"

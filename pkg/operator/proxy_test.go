@@ -1,11 +1,14 @@
 package operator
 
 import (
-	"errors"
+	"os"
 	"strings"
 	"testing"
 
+	identitydeploy "github.com/replicatedhq/kots/pkg/identity/deploy"
 	"github.com/replicatedhq/kots/pkg/proxy"
+	"github.com/replicatedhq/kots/pkg/util"
+	"github.com/replicatedhq/kotskinds/apis/kots/v1beta1"
 	"github.com/stretchr/testify/require"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -42,8 +45,9 @@ func TestProxySecret(t *testing.T) {
 
 	foreign := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: proxy.SecretName, Namespace: ns}, Data: map[string][]byte{"unrelated": []byte("preserve")}}
 	other := fake.NewSimpleClientset(foreign)
-	_, err = ensureProxySecret(ctx, other, meta, httpProxy, "")
+	manifest, err := ensureProxySecrets(ctx, other, "example", []byte(strings.Replace(sdkProxyManifest, "namespace: app", "namespace: "+ns, 1)), "app", ns)
 	require.ErrorContains(t, err, "refusing to overwrite")
+	require.Empty(t, manifest)
 	require.Len(t, other.Actions(), 1)
 }
 
@@ -85,129 +89,99 @@ spec:
 `
 	otherDeployment := strings.Replace(proxyDeploymentBase, "namespace: app", "namespace: unrelated", 1)
 	ctx := t.Context()
-	var current appsv1.Deployment
-	require.NoError(t, yaml.Unmarshal([]byte(sdkProxyManifest), &current))
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{Name: proxy.SecretName, Namespace: "app", ResourceVersion: "17", Labels: map[string]string{proxySecretLabel: "true"}},
 		Type:       corev1.SecretTypeOpaque,
 		Data:       map[string][]byte{"HTTPS_PROXY": []byte("stale")},
 	}
-	client := fake.NewSimpleClientset(&current, secret)
-	pending, err := ensureProxySecrets(ctx, client, "example", []byte(otherDeployment+"---\n"+unrelated+"---\n"+sdkProxyManifest), "parent", "target")
+	client := fake.NewSimpleClientset(secret)
+	rendered, err := ensureProxySecrets(ctx, client, "example", []byte(otherDeployment+"---\n"+unrelated+"---\n"+sdkProxyManifest), "parent", "target")
 	require.NoError(t, err)
-	require.Empty(t, pending)
+	require.Contains(t, string(rendered), otherDeployment)
+	require.Contains(t, string(rendered), unrelated)
+	require.NotContains(t, string(rendered), "test:updated")
 	secrets, err := client.CoreV1().Secrets("").List(ctx, metav1.ListOptions{})
 	require.NoError(t, err)
 	require.Len(t, secrets.Items, 1)
 	require.Equal(t, "app", secrets.Items[0].Namespace)
 	require.Equal(t, "http://test:fallback@proxy:3128", string(secrets.Items[0].Data["HTTP_PROXY"]))
 	require.Equal(t, "http://test:updated@proxy:3128", string(secrets.Items[0].Data["HTTPS_PROXY"]))
-	d, err := client.AppsV1().Deployments("app").Get(ctx, "custom-sdk", metav1.GetOptions{})
-	require.NoError(t, err)
-	require.Equal(t, "17", d.Spec.Template.Annotations["replicated.com/proxy-version"])
+	var d appsv1.Deployment
+	require.NoError(t, yaml.Unmarshal(util.ConvertToSingleDocs(rendered)[2], &d))
+	require.Equal(t, "17", d.Spec.Template.Annotations[proxyVersionAnnotation])
 
-	dex := strings.NewReplacer("name: custom-sdk", "name: example-dex\n  labels: {kots.io/identity: example}", "namespace: app", "namespace: example-dex", "- name: replicated", "- name: dex").Replace(proxyDeploymentBase)
-	fresh := fake.NewSimpleClientset()
-	pending, err = ensureProxySecrets(ctx, fresh, "example", []byte(dex), "", "target")
+	identity, err := identitydeploy.Render(ctx, identitydeploy.Options{
+		NamePrefix: "example", Namespace: "example-dex",
+		IdentitySpec: v1beta1.IdentitySpec{IdentityIssuerURL: "https://identity.example.com"},
+		IdentityConfigSpec: v1beta1.IdentityConfigSpec{
+			DexConnectors: v1beta1.DexConnectors{Value: []v1beta1.DexConnector{{Type: "oidc", ID: "example", Name: "test"}}},
+		},
+		ProxyEnv: map[string]string{"HTTPS_PROXY": os.Getenv("HTTPS_PROXY")},
+	})
 	require.NoError(t, err)
-	require.Len(t, pending, 1)
+	dex := identity["deployment.yaml"]
+	require.NotContains(t, string(dex), "test:updated")
+	require.Contains(t, string(dex), "DEX_CLIENT_SECRET")
+	fresh := fake.NewSimpleClientset()
+	rendered, err = ensureProxySecrets(ctx, fresh, "example", dex, "", "target")
+	require.NoError(t, err)
+	require.Contains(t, string(rendered), proxyVersionAnnotation)
 	_, err = fresh.CoreV1().Secrets("example-dex").Get(ctx, proxy.SecretName, metav1.GetOptions{})
 	require.NoError(t, err)
 
 	// The plain-manifest and Helm v1beta1 paths use the same references.
 	for _, release := range []string{"", "parent"} {
 		fresh := fake.NewSimpleClientset()
-		pending, err := ensureProxySecrets(ctx, fresh, "example", []byte(sdkProxyManifest), release, "target")
+		rendered, err := ensureProxySecrets(ctx, fresh, "example", []byte(sdkProxyManifest), release, "target")
 		require.NoError(t, err)
-		require.Len(t, pending, 1)
+		require.Contains(t, string(rendered), proxyVersionAnnotation)
 		_, err = fresh.CoreV1().Secrets("app").Get(ctx, proxy.SecretName, metav1.GetOptions{})
 		require.NoError(t, err)
 	}
 }
 
 func TestProxyVersionAcrossDeploys(t *testing.T) {
-	for _, initial := range []string{"fresh install", "upgrade from inline proxy"} {
-		t.Run(initial, func(t *testing.T) {
-			const url = "http://test:first@proxy:3128"
-			t.Setenv("HTTP_PROXY", "")
-			t.Setenv("http_proxy", "")
-			t.Setenv("HTTPS_PROXY", url)
-			ctx := t.Context()
-			client := fake.NewSimpleClientset()
-			// The fake API doesn't assign resource versions.
-			client.PrependReactor("create", "secrets", func(a k8stesting.Action) (bool, runtime.Object, error) {
-				a.(k8stesting.CreateAction).GetObject().(*corev1.Secret).ResourceVersion = "17"
-				return false, nil, nil
-			})
-			client.PrependReactor("update", "secrets", func(a k8stesting.Action) (bool, runtime.Object, error) {
-				a.(k8stesting.UpdateAction).GetObject().(*corev1.Secret).ResourceVersion = "18"
-				return false, nil, nil
-			})
-			var desired appsv1.Deployment
-			require.NoError(t, yaml.Unmarshal([]byte(sdkProxyManifest), &desired))
-			deployments := client.AppsV1().Deployments(desired.Namespace)
-			if initial == "upgrade from inline proxy" {
-				old := desired.DeepCopy()
-				old.Spec.Template.Spec.Containers[0].Env[0] = corev1.EnvVar{Name: "HTTPS_PROXY", Value: url}
-				_, err := deployments.Create(ctx, old, metav1.CreateOptions{})
-				require.NoError(t, err)
-			}
-			prepare := func() ([]proxyConsumer, error) {
-				client.ClearActions()
-				return ensureProxySecrets(ctx, client, "example", []byte(sdkProxyManifest), "parent", "target")
-			}
-			unchanged := func() {
-				t.Helper()
-				pending, err := prepare()
-				require.NoError(t, err)
-				require.Empty(t, pending)
-				for _, a := range client.Actions() {
-					require.Equal(t, "get", a.GetVerb(), a.GetResource().Resource)
-				}
-			}
-
-			pending, err := prepare()
-			require.NoError(t, err)
-			require.Len(t, pending, 1)
-			// Simulate DeployApp applying the first Secret-backed pod template.
-			if initial == "fresh install" {
-				_, err = deployments.Create(ctx, &desired, metav1.CreateOptions{})
-			} else {
-				_, err = deployments.Update(ctx, &desired, metav1.UpdateOptions{})
-			}
-			require.NoError(t, err)
-			require.NoError(t, pending[0].seedVersion(ctx, client, "example"))
-			live, err := deployments.Get(ctx, desired.Name, metav1.GetOptions{})
-			require.NoError(t, err)
-			require.Equal(t, "17", live.Annotations[proxyVersionAnnotation])
-			require.Equal(t, desired.Spec.Template, live.Spec.Template)
-			unchanged()
-
-			// A failed rollout after a successful Secret update must be retried
-			// even when the next attempt finds the new credentials already stored.
-			t.Setenv("HTTPS_PROXY", "http://test:rotated@proxy:3128")
-			failOnce := true
-			client.PrependReactor("patch", "deployments", func(k8stesting.Action) (bool, runtime.Object, error) {
-				if failOnce {
-					failOnce = false
-					return true, nil, errors.New("patch failed")
-				}
-				return false, nil, nil
-			})
-			_, err = prepare()
-			require.ErrorContains(t, err, "patch failed")
-			pending, err = prepare()
-			require.NoError(t, err)
-			require.Empty(t, pending)
-			for _, a := range client.Actions() {
-				require.False(t, a.Matches("update", "secrets"))
-			}
-			live, err = deployments.Get(ctx, desired.Name, metav1.GetOptions{})
-			require.NoError(t, err)
-			require.Equal(t, "18", live.Spec.Template.Annotations[proxyVersionAnnotation])
-			unchanged()
-		})
+	t.Setenv("HTTP_PROXY", "")
+	t.Setenv("http_proxy", "")
+	t.Setenv("HTTPS_PROXY", "http://test:first@proxy:3128")
+	client := fake.NewSimpleClientset()
+	// The fake API doesn't assign resource versions.
+	client.PrependReactor("create", "secrets", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		a.(k8stesting.CreateAction).GetObject().(*corev1.Secret).ResourceVersion = "17"
+		return false, nil, nil
+	})
+	client.PrependReactor("update", "secrets", func(a k8stesting.Action) (bool, runtime.Object, error) {
+		a.(k8stesting.UpdateAction).GetObject().(*corev1.Secret).ResourceVersion = "18"
+		return false, nil, nil
+	})
+	prepare := func() corev1.PodTemplateSpec {
+		t.Helper()
+		client.ClearActions()
+		manifest, err := ensureProxySecrets(t.Context(), client, "example", []byte(sdkProxyManifest), "parent", "target")
+		require.NoError(t, err)
+		require.NotContains(t, string(manifest), "test:")
+		var d appsv1.Deployment
+		require.NoError(t, yaml.Unmarshal(manifest, &d))
+		return d.Spec.Template
 	}
+	unchanged := func(want corev1.PodTemplateSpec) {
+		t.Helper()
+		require.Equal(t, want, prepare())
+		require.Len(t, client.Actions(), 1)
+		require.True(t, client.Actions()[0].Matches("get", "secrets"))
+	}
+
+	first := prepare()
+	require.Equal(t, "17", first.Annotations[proxyVersionAnnotation])
+	unchanged(first)
+
+	t.Setenv("HTTPS_PROXY", "http://test:rotated@proxy:3128")
+	rotated := prepare()
+	require.Equal(t, "18", rotated.Annotations[proxyVersionAnnotation])
+	// If Helm or kubectl failed after the Secret update, the retry must
+	// still render the new template without another Secret write.
+	unchanged(rotated)
+	require.NotEqual(t, first, rotated)
 }
 
 func TestHelmProxyNamespaceOwnership(t *testing.T) {

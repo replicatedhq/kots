@@ -368,7 +368,7 @@ func (c *Client) deployHelmCharts(deployArgs operatortypes.DeployAppArgs) (*comm
 			v1Beta2ChartsDir = filepath.Join(curV1Beta2HelmDir, "helm")
 		}
 
-		installResult, err = c.installWithHelm(v1Beta1ChartsDir, v1Beta2ChartsDir, kotsCharts, deployArgs.PrepareHelmRelease)
+		installResult, err = c.installWithHelm(v1Beta1ChartsDir, v1Beta2ChartsDir, kotsCharts)
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to install helm charts")
 		}
