@@ -1,0 +1,38 @@
+pkg/operator/proxy.go
+  s_c4cef4a2dc8aed::t_44c5f667e99fa4 232,244-247,249
+  s_c4cef4a2dc8aed::t_30d7f2e6a85af4 15-16,23-25,180-187,207,216-217,220,223,227-231,233-243,248,250-272,281-291
+  s_c4cef4a2dc8aed::t_78325bce98448b 27,273-280
+pkg/operator/operator.go
+  s_c4cef4a2dc8aed::t_e0bdd547085618 498-500
+pkg/operator/proxy_test.go
+  s_c4cef4a2dc8aed::t_db64c06b6f292f 190-191,195,198-202,222-223,225,244-247,255-257,270,277-279,284
+  s_c4cef4a2dc8aed::t_8616037dfe77b1 9-10,17,192-194,196-197,221,226,232-243,251,253-254,258-269,271-276,280-283,285-295
+  s_c4cef4a2dc8aed::t_1e550459715670 203-220,224,227-231,248-250,252
+  s_2f67bba7a714e3::t_fb602f5956961b 296
+go.mod
+  s_c4cef4a2dc8aed::t_78325bce98448b 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "39fd140e830816621c1642eaba22c30e20e8bf05",
+  "prompts": {},
+  "sessions": {
+    "s_2f67bba7a714e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7da-1741-7ab1-af7f-4b895536ff6c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    },
+    "s_c4cef4a2dc8aed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7ff-7e02-7022-997b-b392edf787db",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
