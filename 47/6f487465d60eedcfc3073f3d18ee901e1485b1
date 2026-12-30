@@ -1,0 +1,23 @@
+pkg/operator/client/helm_proxy_test.go
+  s_c4cef4a2dc8aed::t_f90829a58407c2 49-59,73-74,95-97,99
+  s_c4cef4a2dc8aed::t_05c117af3b007b 72,88-93,98,100-102,112,147,155-156,168,171
+pkg/operator/client/helm_proxy.go
+  s_c4cef4a2dc8aed::t_76ccddc5d1e541 39-41,59-65,88-91,93-96
+  s_c4cef4a2dc8aed::t_c4786bc74c4fa2 12,15,42-58,66-84,92,97-98,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "476f487465d60eedcfc3073f3d18ee901e1485b1",
+  "prompts": {},
+  "sessions": {
+    "s_c4cef4a2dc8aed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7ff-7e02-7022-997b-b392edf787db",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
