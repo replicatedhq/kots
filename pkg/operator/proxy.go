@@ -12,13 +12,19 @@ import (
 	identitydeploy "github.com/replicatedhq/kots/pkg/identity/deploy"
 	identitytypes "github.com/replicatedhq/kots/pkg/identity/types"
 	"github.com/replicatedhq/kots/pkg/k8sutil"
+	"github.com/replicatedhq/kots/pkg/kotsutil"
+	"github.com/replicatedhq/kots/pkg/logger"
 	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/fields"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/kubernetes"
+	podutil "k8s.io/kubernetes/pkg/api/v1/pod"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 	"sigs.k8s.io/yaml"
 )
@@ -171,7 +177,14 @@ func usesProxySecret(d *appsv1.Deployment, appSlug string) bool {
 	return false
 }
 
-const proxySecretLabel = "replicated.com/sdk-proxy"
+const (
+	proxySecretLabel = "replicated.com/sdk-proxy"
+	proxyOwnerLabel  = "kots.io/kotsadm-deploy-namespace"
+)
+
+func proxySecretLabels() labels.Set {
+	return labels.Set{proxySecretLabel: "true", proxyOwnerLabel: util.PodNamespace}
+}
 
 // The proxy is shared by SDK releases in this namespace. Never adopt a
 // pre-existing Secret or write credentials to a Helm-managed manifest.
@@ -191,7 +204,7 @@ func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta me
 		return secrets.Create(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: proxy.SecretName, Namespace: namespace,
-				Labels: map[string]string{proxySecretLabel: "true"},
+				Labels: proxySecretLabels(),
 			},
 			Type: corev1.SecretTypeOpaque,
 			Data: data,
@@ -200,12 +213,79 @@ func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta me
 	if err != nil {
 		return nil, fmt.Errorf("get SDK proxy Secret: %w", err)
 	}
-	if secret.Labels[proxySecretLabel] != "true" || secret.Type != corev1.SecretTypeOpaque {
+	if secret.Labels[proxySecretLabel] != "true" || secret.Type != corev1.SecretTypeOpaque ||
+		(secret.Labels[proxyOwnerLabel] != "" && secret.Labels[proxyOwnerLabel] != util.PodNamespace) {
 		return nil, fmt.Errorf("refusing to overwrite unrelated Secret %s/%s", namespace, proxy.SecretName)
 	}
-	if maps.EqualFunc(secret.Data, data, bytes.Equal) {
+	if secret.Labels[proxyOwnerLabel] == util.PodNamespace && maps.EqualFunc(secret.Data, data, bytes.Equal) {
 		return secret, nil
 	}
+	secret.Labels[proxyOwnerLabel] = util.PodNamespace
 	secret.Data = data
 	return secrets.Update(ctx, secret, metav1.UpdateOptions{})
+}
+
+// The post-renderer no longer runs when authentication is removed. Look up
+// this KOTS installation's Secrets after the entire deploy succeeds, including
+// those in an SDK namespaceOverride outside the Helm release namespace.
+func (o *Operator) cleanupProxySecrets(ctx context.Context, appSlug string, previous *kotsutil.KotsKinds) {
+	if util.PodNamespace == "" || proxy.HasCredentials(proxyValue("HTTP_PROXY")) || proxy.HasCredentials(proxyValue("HTTPS_PROXY")) {
+		return
+	}
+	scopes := sets.New(metav1.NamespaceAll)
+	if !k8sutil.IsKotsadmClusterScoped(ctx, o.k8sClientset, util.PodNamespace) {
+		scopes = sets.New(util.AppNamespace(), util.PodNamespace)
+		scopes.Insert(previous.KotsApplication.Spec.AdditionalNamespaces...)
+		if identitydeploy.IsEnabled(previous.Identity, previous.IdentityConfig) {
+			scopes.Insert(identitytypes.Namespace(appSlug))
+		}
+		scopes.Delete("", "*")
+	}
+	opts := metav1.ListOptions{
+		FieldSelector: fields.OneTermEqualSelector("metadata.name", proxy.SecretName).String(),
+		LabelSelector: proxySecretLabels().AsSelector().String(),
+	}
+	for ns := range scopes {
+		secrets, err := o.k8sClientset.CoreV1().Secrets(ns).List(ctx, opts)
+		if err != nil {
+			logger.Warnf("Cannot list managed SDK proxy Secrets: %v", err)
+			continue
+		}
+		for i := range secrets.Items {
+			secret := &secrets.Items[i]
+			if secret.Name != proxy.SecretName || secret.Type != corev1.SecretTypeOpaque {
+				continue
+			}
+			if err := deleteUnusedProxySecret(ctx, o.k8sClientset, secret); err != nil {
+				logger.Warnf("Cannot clean up SDK proxy Secret in %s: %v", secret.Namespace, err)
+			}
+		}
+	}
+}
+
+func deleteUnusedProxySecret(ctx context.Context, client kubernetes.Interface, secret *corev1.Secret) error {
+	// Another release can still need the Secret even if scaled to zero.
+	deployments, err := client.AppsV1().Deployments(secret.Namespace).List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return err
+	}
+	for i := range deployments.Items {
+		pod := &corev1.Pod{Spec: deployments.Items[i].Spec.Template.Spec}
+		inUse := false
+		podutil.VisitPodSecretNames(pod, func(name string) bool {
+			inUse = inUse || name == secret.Name
+			return !inUse
+		})
+		if inUse {
+			return nil
+		}
+	}
+	// Don't delete a Secret rotated or replaced during the consumer check.
+	err = client.CoreV1().Secrets(secret.Namespace).Delete(ctx, secret.Name, metav1.DeleteOptions{
+		Preconditions: &metav1.Preconditions{UID: &secret.UID, ResourceVersion: &secret.ResourceVersion},
+	})
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
+	return err
 }

@@ -6,12 +6,15 @@ import (
 	"testing"
 
 	identitydeploy "github.com/replicatedhq/kots/pkg/identity/deploy"
+	kotsadmobjects "github.com/replicatedhq/kots/pkg/kotsadm/objects"
+	"github.com/replicatedhq/kots/pkg/kotsutil"
 	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	"github.com/replicatedhq/kotskinds/apis/kots/v1beta1"
 	"github.com/stretchr/testify/require"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
@@ -182,6 +185,113 @@ func TestProxyVersionAcrossDeploys(t *testing.T) {
 	// still render the new template without another Secret write.
 	unchanged(rotated)
 	require.NotEqual(t, first, rotated)
+}
+
+func setupProxyCleanup(t *testing.T) {
+	t.Helper()
+	oldNamespace := util.PodNamespace
+	util.PodNamespace = "admin"
+	t.Cleanup(func() { util.PodNamespace = oldNamespace })
+	for _, key := range []string{"HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"} {
+		t.Setenv(key, "")
+	}
+}
+
+func TestCleanupProxySecrets(t *testing.T) {
+	setupProxyCleanup(t)
+	ctx := t.Context()
+	const volumeConsumer = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: other-release
+  namespace: app
+spec:
+  template:
+    spec:
+      volumes:
+      - name: proxy
+        projected:
+          sources:
+          - secret: {name: replicated-sdk-proxy}
+      containers:
+      - name: other
+        volumeMounts:
+        - {name: proxy, mountPath: /proxy}
+`
+	for _, tc := range []struct {
+		name     string
+		proxyURL string
+		consumer string
+		keep     bool
+	}{
+		{"proxy removed", "", "", false},
+		{"credentials removed", "http://proxy:3128", "", false},
+		{"other release still uses the Secret", "", sdkProxyManifest, true},
+		{"other release mounts the Secret", "", volumeConsumer, true},
+		{"authenticated proxy still configured", "http://user:password@proxy:3128", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("HTTPS_PROXY", "http://user:previous@proxy:3128")
+			client := fake.NewSimpleClientset(kotsadmobjects.KotsadmClusterRoleBinding("admin"))
+			o := &Operator{k8sClientset: client}
+			// The SDK overrides the release namespace. Cleanup must find
+			// the Secret even when the post-renderer no longer runs.
+			_, err := ensureProxySecrets(ctx, client, "", []byte(sdkProxyManifest), "parent", "release")
+			require.NoError(t, err)
+			secrets := client.CoreV1().Secrets("app")
+			_, err = secrets.Get(ctx, proxy.SecretName, metav1.GetOptions{})
+			require.NoError(t, err)
+			t.Setenv("HTTPS_PROXY", tc.proxyURL)
+			var sdk appsv1.Deployment
+			require.NoError(t, yaml.Unmarshal([]byte(sdkProxyManifest), &sdk))
+			deployments := client.AppsV1().Deployments("app")
+			if tc.consumer != "" {
+				var other appsv1.Deployment
+				require.NoError(t, yaml.Unmarshal([]byte(tc.consumer), &other))
+				other.Name = "other-sdk"
+				_, err = deployments.Create(ctx, &other, metav1.CreateOptions{})
+				require.NoError(t, err)
+			}
+			sdk.Spec.Template.Spec.Containers[0].Env[0] = proxy.Env("HTTPS_PROXY", tc.proxyURL)
+			_, err = deployments.Create(ctx, &sdk, metav1.CreateOptions{})
+			require.NoError(t, err)
+			o.cleanupProxySecrets(ctx, "example", &kotsutil.KotsKinds{})
+			_, err = secrets.Get(ctx, proxy.SecretName, metav1.GetOptions{})
+			if tc.keep {
+				require.NoError(t, err)
+			} else {
+				require.True(t, apierrors.IsNotFound(err), "expected the old proxy Secret to be deleted, got %v", err)
+			}
+		})
+	}
+}
+
+func TestCleanupProxySecretsNamespaced(t *testing.T) {
+	setupProxyCleanup(t)
+	ctx := t.Context()
+	client := fake.NewSimpleClientset()
+	o := &Operator{k8sClientset: client}
+	previous := &kotsutil.KotsKinds{}
+	previous.KotsApplication.Spec.AdditionalNamespaces = []string{"app", "foreign", "other-admin", "*"}
+	for ns, labels := range map[string]map[string]string{
+		"app":         proxySecretLabels(),
+		"outside":     proxySecretLabels(),
+		"foreign":     nil,
+		"other-admin": {proxySecretLabel: "true", proxyOwnerLabel: "other"},
+	} {
+		_, err := client.CoreV1().Secrets(ns).Create(ctx, &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: proxy.SecretName, Namespace: ns, Labels: labels},
+			Type:       corev1.SecretTypeOpaque,
+		}, metav1.CreateOptions{})
+		require.NoError(t, err)
+	}
+	o.cleanupProxySecrets(ctx, "example", previous)
+	_, err := client.CoreV1().Secrets("app").Get(ctx, proxy.SecretName, metav1.GetOptions{})
+	require.True(t, apierrors.IsNotFound(err))
+	for _, ns := range []string{"outside", "foreign", "other-admin"} {
+		_, err := client.CoreV1().Secrets(ns).Get(ctx, proxy.SecretName, metav1.GetOptions{})
+		require.NoError(t, err, ns)
+	}
 }
 
 func TestHelmProxyNamespaceOwnership(t *testing.T) {

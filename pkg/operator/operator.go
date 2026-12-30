@@ -495,6 +495,9 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	if err != nil {
 		return false, errors.Wrap(err, "failed to deploy app")
 	}
+	if deployed && previousKotsKinds != nil {
+		o.cleanupProxySecrets(context.Background(), app.Slug, previousKotsKinds)
+	}
 
 	return deployed, nil
 }
