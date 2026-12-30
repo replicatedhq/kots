@@ -9,8 +9,10 @@ import (
 	"strings"
 
 	"github.com/replicatedhq/kots/pkg/proxy"
+	"github.com/spf13/pflag"
 	"helm.sh/helm/v4/pkg/chart/v2/loader"
 	"helm.sh/helm/v4/pkg/cli"
+	"helm.sh/helm/v4/pkg/cli/values"
 )
 
 // configureChart writes the SDK's extraEnv at the root or under the
@@ -34,12 +36,68 @@ func sdkProxyValues(values map[string]any) ([]byte, error) {
 	return json.Marshal(overrides)
 }
 
+// Let Helm resolve indexed keys, escaped names and multiple assignments.
+// Only inspect inline overrides. Helm still reads the vendor's files itself.
+func helmSetValues(args []string) (map[string]any, error) {
+	var opts values.Options
+	flags := pflag.NewFlagSet("upgrade", pflag.ContinueOnError)
+	flags.ParseErrorsAllowlist.UnknownFlagsHandling = pflag.IgnoreUnknownFlag
+	flags.StringArrayVar(&opts.Values, "set", nil, "")
+	flags.StringArrayVar(&opts.StringValues, "set-string", nil, "")
+	flags.StringArrayVar(&opts.JSONValues, "set-json", nil, "")
+	flags.StringArrayVar(&opts.LiteralValues, "set-literal", nil, "")
+	files := flags.StringArray("set-file", nil, "")
+	if err := flags.Parse(args); err != nil {
+		return nil, errors.New("cannot parse Helm value flags")
+	}
+	// Only the keys matter. Treat file paths as strings to avoid reading them.
+	opts.StringValues = append(opts.StringValues, *files...)
+	vendor, err := opts.MergeValues(nil)
+	if err != nil {
+		return nil, errors.New("cannot parse Helm value overrides")
+	}
+	return vendor, nil
+}
+
+// Helm replaces lists from chart defaults, but merges indexed --set flags
+// into lists from -f. Leave a vendor-supplied SDK list out of our file so
+// its first entry cannot inherit a proxy secretKeyRef.
+func excludeVendorEnv(data []byte, vendor map[string]any) ([]byte, error) {
+	var overrides map[string]any
+	if err := json.Unmarshal(data, &overrides); err != nil {
+		return nil, err
+	}
+	for key, value := range overrides {
+		scope := vendor
+		if _, subchart := value.(map[string]any); subchart {
+			scope, _ = vendor[key].(map[string]any)
+		}
+		if _, ok := scope["extraEnv"]; ok {
+			delete(overrides, key)
+		}
+	}
+	if len(overrides) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(overrides)
+}
+
 // Reuse can replace even the SDK's chart defaults with a previous proxy.
 // Pass this version's entire KOTS list first, including empty settings.
-// Helm still applies the vendor's values file and --set flags on top.
 func proxyValueArgs(dir orderedDir, valuesPath string) ([]string, error) {
+	vendor, err := helmSetValues(dir.UpgradeFlags)
+	if err != nil {
+		return nil, err
+	}
+	data := dir.proxyValues
+	if len(vendor) > 0 {
+		data, err = excludeVendorEnv(data, vendor)
+		if err != nil || len(data) == 0 {
+			return nil, err
+		}
+	}
 	path := filepath.Join(filepath.Dir(valuesPath), "sdk-proxy-values.json")
-	if err := os.WriteFile(path, dir.proxyValues, 0600); err != nil {
+	if err := os.WriteFile(path, data, 0600); err != nil {
 		return nil, err
 	}
 	args := []string{"-f", path}

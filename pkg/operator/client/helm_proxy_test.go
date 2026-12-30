@@ -46,6 +46,17 @@ func TestStandaloneSDKProxyValues(t *testing.T) {
 	require.NoError(t, json.Unmarshal(override, &values))
 	require.Equal(t, map[string]any{"extraEnv": env}, values)
 
+	for _, flags := range [][]string{
+		{"--set", "extraEnv[0].name=VENDOR,extraEnv[0].value=custom"},
+		{"--set-json", `extraEnv[0]={"name":"VENDOR","value":"custom"}`},
+		{"--set-literal=extraEnv[0].name=VENDOR", "--set-file", "extraEnv[0].value=/only-read-by-helm"},
+	} {
+		dir := orderedDir{proxyValues: override, UpgradeFlags: flags}
+		args, err := proxyValueArgs(dir, filepath.Join(t.TempDir(), "values.yaml"))
+		require.NoError(t, err)
+		require.Empty(t, args, "standalone SDK should use the vendor list for %v", flags)
+	}
+
 	ref["key"] = "VENDOR_PROXY"
 	override, err = sdkProxyValues(defaults)
 	require.NoError(t, err)
@@ -58,6 +69,9 @@ func TestHelmSDKProxyUpgrades(t *testing.T) {
 	const legacy = "http://test:previous-password@proxy"
 	const authenticated = "http://test:current-password@proxy"
 	const public = "http://proxy"
+	const setEnv = "my-sdk.extraEnv[0].name=VENDOR,my-sdk.extraEnv[0].value=keep"
+	const vendorEnv = "my-sdk: {namespaceOverride: another, extraEnv: [{name: VENDOR, value: keep}]}"
+	reuse := []string{"--reuse-values"}
 	const deployment = `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -71,16 +85,21 @@ spec:
         env: {{ .Values.extraEnv | toJson }}
 `
 	for _, tc := range []struct {
-		name           string
-		reuse          bool
-		steps          []string
-		vendorOverride bool
+		name          string
+		flags         []string
+		steps         []string
+		vendorValues  string
+		wantNamespace string
+		wantVendorEnv bool
 	}{
-		{"replace inline directly", true, []string{public}, false},
-		{"remove inline directly", true, []string{""}, false},
-		{"explicit reuse", true, []string{authenticated, public, ""}, false},
-		{"implicit reuse", false, []string{authenticated, "", public}, false},
-		{"current vendor override", true, []string{authenticated}, true},
+		{"replace inline directly", reuse, []string{public}, "{}", "custom", false},
+		{"remove inline directly", reuse, []string{""}, "{}", "custom", false},
+		{"explicit reuse", reuse, []string{authenticated, public, ""}, "{}", "custom", false},
+		{"implicit reuse", nil, []string{authenticated, "", public}, "{}", "custom", false},
+		{"current vendor override", reuse, []string{authenticated}, vendorEnv, "another", true},
+		{"indexed override", []string{"--set", setEnv}, []string{authenticated}, "{}", "target", true},
+		{"indexed override with reuse", []string{"--reuse-values", "--set-string=" + setEnv}, []string{authenticated}, "{}", "custom", true},
+		{"unrelated override with reuse", []string{"--reuse-values", "--set", "extraEnv[0].name=OTHER"}, []string{authenticated}, "{}", "custom", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := action.NewConfiguration()
@@ -90,11 +109,7 @@ spec:
 			root := t.TempDir()
 			path := filepath.Join(root, "parent.tgz")
 			vendor := filepath.Join(root, "values.yaml")
-			vendorValues := "{}"
-			if tc.vendorOverride {
-				vendorValues = "my-sdk: {namespaceOverride: another, extraEnv: [{name: VENDOR, value: keep}]}"
-			}
-			require.NoError(t, os.WriteFile(vendor, []byte(vendorValues), 0600))
+			require.NoError(t, os.WriteFile(vendor, []byte(tc.vendorValues), 0600))
 
 			for i, url := range append([]string{legacy}, tc.steps...) {
 				env := []corev1.EnvVar{proxy.Env("HTTP_PROXY", url), proxy.Env("HTTPS_PROXY", url), proxy.Env("NO_PROXY", ".svc")}
@@ -129,9 +144,7 @@ spec:
 				require.NoError(t, err)
 				require.NotContains(t, string(dir.proxyValues), "vendor-license")
 				require.Equal(t, url == authenticated, dir.needsProxy)
-				if tc.reuse {
-					dir.UpgradeFlags = []string{"--reuse-values"}
-				}
+				dir.UpgradeFlags = tc.flags
 				args, err := proxyValueArgs(dir, vendor)
 				require.NoError(t, err)
 				upgrade := action.NewUpgrade(cfg)
@@ -139,6 +152,8 @@ spec:
 				var opts values.Options
 				flags := pflag.NewFlagSet("upgrade", pflag.ContinueOnError)
 				flags.StringSliceVarP(&opts.ValueFiles, "values", "f", nil, "")
+				flags.StringArrayVar(&opts.Values, "set", nil, "")
+				flags.StringArrayVar(&opts.StringValues, "set-string", nil, "")
 				flags.BoolVar(&upgrade.ReuseValues, "reuse-values", false, "")
 				flags.BoolVar(&upgrade.ResetThenReuseValues, "reset-then-reuse-values", false, "")
 				require.NoError(t, flags.Parse(append(append(args, "-f", vendor), dir.UpgradeFlags...)))
@@ -150,12 +165,10 @@ spec:
 				require.NotContains(t, manifest, "password")
 				var d appsv1.Deployment
 				require.NoError(t, yaml.Unmarshal([]byte(manifest), &d))
-				wantNamespace := "custom"
-				if tc.vendorOverride {
-					wantNamespace = "another"
+				if tc.wantVendorEnv {
 					env = []corev1.EnvVar{{Name: "VENDOR", Value: "keep"}}
 				}
-				require.Equal(t, wantNamespace, d.Namespace)
+				require.Equal(t, tc.wantNamespace, d.Namespace)
 				require.Equal(t, env, d.Spec.Template.Spec.Containers[0].Env, "upgrade %d", i)
 			}
 		})
