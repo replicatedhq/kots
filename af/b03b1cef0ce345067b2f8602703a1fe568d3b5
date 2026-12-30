@@ -1,0 +1,39 @@
+pkg/operator/client/client.go
+  s_6a3a1510bfac52::t_6fea7f0dd304ef 371
+pkg/operator/proxy.go
+  s_6a3a1510bfac52::t_6fea7f0dd304ef 34-37,39-42,44-51,53-54,56,58-59,61-72,76-78,102-114,202-203,210
+pkg/operator/operator.go
+  s_6a3a1510bfac52::t_6fea7f0dd304ef 382,454-455,478-482,508
+pkg/operator/client/helm_proxy.go
+  s_6a3a1510bfac52::t_d9250717783dde 1-7,9-14,16-74,80,82-84,86,88,96,112,114-139
+  s_6a3a1510bfac52::t_aa257ea90cb36f 8,15,75-79,81,85,87,89-95,97-111,113
+pkg/operator/client/helm_proxy_test.go
+  s_6a3a1510bfac52::t_22d3d243a3fb80 11,134-166
+  s_6a3a1510bfac52::t_aa257ea90cb36f 44-55,57-58,69,115-118,126
+  s_6a3a1510bfac52::t_d9250717783dde 1-10,12-43,56,59-68,70-114,119-125,127-133,167
+pkg/operator/types/types.go
+  s_6a3a1510bfac52::t_6fea7f0dd304ef 24-26
+  s_6a3a1510bfac52::t_d9250717783dde 28
+pkg/operator/client/deploy.go
+  s_6a3a1510bfac52::t_aa257ea90cb36f 379-393
+  s_6a3a1510bfac52::t_d9250717783dde 357,375-378,394-395,425-432,482-483,502-509,526,528,530-531,637-638,641,646,648-661,798,800,802
+pkg/operator/proxy_test.go
+  s_6a3a1510bfac52::t_d9250717783dde 22,25,31,36,45,96,111,118,120,157,212-259
+  s_6a3a1510bfac52::t_3bca46c1d227f7 260-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afb03b1cef0ce345067b2f8602703a1fe568d3b5",
+  "prompts": {},
+  "sessions": {
+    "s_6a3a1510bfac52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e81-3ba7-7712-b0ad-9ac96d5a1945",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
