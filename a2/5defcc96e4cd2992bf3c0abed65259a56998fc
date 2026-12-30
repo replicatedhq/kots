@@ -1,0 +1,71 @@
+pkg/operator/operator.go
+  s_c4cef4a2dc8aed::t_a6fab3ffd31d0a 489-493
+pkg/operator/client/client.go
+  s_c4cef4a2dc8aed::t_e73e42f269f0df 371
+pkg/gitops/gitops.go
+  s_c4cef4a2dc8aed::t_a1ce9b1fd38bb9 29,739-740
+  s_c4cef4a2dc8aed::t_da044280f97837 738
+  s_c4cef4a2dc8aed::t_715e2bebb3408e 741-742
+pkg/operator/client/deploy.go
+  s_c4cef4a2dc8aed::t_da044280f97837 507
+  s_c4cef4a2dc8aed::t_d08f494507f1ec 30,642,644,646-647,650
+  s_c4cef4a2dc8aed::t_4574624d4775f8 4,26,55-58,63-65,366,385-386,388,390,422-430,433,437,651
+pkg/upstream/helm.go
+  s_c4cef4a2dc8aed::t_bf19a3d5ce05e2 67
+  s_c4cef4a2dc8aed::t_9fd705ed5dbc52 28,32,42,65-66,68-72,75,104,121,132,166,171,265,276-280,295-315,330-331
+cmd/kotsadm/cli/root.go
+  s_c4cef4a2dc8aed::t_a6fab3ffd31d0a 8,36-44
+cmd/kots/cli/pull.go
+  s_c4cef4a2dc8aed::t_da044280f97837 133-142
+  s_c4cef4a2dc8aed::t_a1ce9b1fd38bb9 13,143
+  s_c4cef4a2dc8aed::t_949d9f7a5a03e5 132
+pkg/operator/proxy_test.go
+  s_c4cef4a2dc8aed::t_cc08c8513a1b52 4,8,11,48,50,113-124,126
+  s_c4cef4a2dc8aed::t_24b1bbae900b82 10,97-98,100-102,109-111,128,135,137,144-172,174-176,178-184
+pkg/operator/client/helm_proxy.go
+  s_c4cef4a2dc8aed::t_4574624d4775f8 8,13,21,26,37-51,56,61,63-66,69-76,79,81-100
+  s_c4cef4a2dc8aed::t_d08f494507f1ec 19
+pkg/operator/proxy.go
+  s_c4cef4a2dc8aed::t_a6fab3ffd31d0a 7,14,22,28-45,51,53,55-56,58,90-93,95,102-105,109-110,112-114,116,119,147
+  s_c4cef4a2dc8aed::t_949d9f7a5a03e5 130
+pkg/proxy/manifests.go
+  s_c4cef4a2dc8aed::t_949d9f7a5a03e5 37-38
+  s_c4cef4a2dc8aed::t_da044280f97837 1-36,39-40
+pkg/upstream/proxy_test.go
+  s_c4cef4a2dc8aed::t_bf19a3d5ce05e2 19-37,52,58-60,63-64,78-92
+  s_c4cef4a2dc8aed::t_f4ab87060487be 93
+pkg/operator/client/helm_proxy_test.go
+  s_c4cef4a2dc8aed::t_ae96e0e156b489 5,10,14,16-18,20-21,23-27,29,55-71,86-89,91-92,98-110,112-115,118-126,128,130-147,149-152
+  s_c4cef4a2dc8aed::t_2cc3edc76bb09d 4,32-43,45-50,194
+  s_c4cef4a2dc8aed::t_949d9f7a5a03e5 74-77,79-83,93-97,153-159,169,171-173,176-177,179-184
+  s_c4cef4a2dc8aed::t_cc08c8513a1b52 19,22,165-167,185-188,190-193
+  s_2ff98bbafc958a::t_6c3beee45e39dc 72
+pkg/proxy/env.go
+  s_c4cef4a2dc8aed::t_a1ce9b1fd38bb9 48,51-52
+  s_c4cef4a2dc8aed::t_949d9f7a5a03e5 13-16,18
+  s_c4cef4a2dc8aed::t_9fd705ed5dbc52 28-47,49-50,53-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a25defcc96e4cd2992bf3c0abed65259a56998fc",
+  "prompts": {},
+  "sessions": {
+    "s_2ff98bbafc958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c810-8b80-7890-8725-cfaed7af507d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    },
+    "s_c4cef4a2dc8aed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7ff-7e02-7022-997b-b392edf787db",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
