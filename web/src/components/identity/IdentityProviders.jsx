@@ -1,6 +1,5 @@
 import { Component } from "react";
 import { KotsPageTitle } from "@components/Head";
-import ReactTooltip from "react-tooltip";
 import isEmpty from "lodash/isEmpty";
 import size from "lodash/size";
 
@@ -797,11 +796,8 @@ class IdentityProviders extends Component {
                       icon="info-circle-outline"
                       size={16}
                       className="gray-color u-marginLeft--10 clickable"
-                      data-tip="Canonical URL of the provider, also used for configuration discovery. This value MUST match the value returned in the provider config discovery."
-                    />
-                    <ReactTooltip
-                      effect="solid"
-                      className="replicated-tooltip"
+                      data-tooltip-id="replicated-tooltip"
+                      data-tooltip-content="Canonical URL of the provider, also used for configuration discovery. This value MUST match the value returned in the provider config discovery."
                     />
                     <span className="required-label"> Required </span>
                   </div>
@@ -999,12 +995,9 @@ class IdentityProviders extends Component {
                               icon="info-circle-outline"
                               size={16}
                               className="gray-color u-marginLeft--10 clickable"
-                              data-tip="When enabled, the OpenID Connector will query the UserInfo endpoint for additional claims. UserInfo claims
+                              data-tooltip-id="replicated-tooltip"
+                              data-tooltip-content="When enabled, the OpenID Connector will query the UserInfo endpoint for additional claims. UserInfo claims
           take priority over claims returned by the IDToken. This option should be used when the IDToken doesn't contain all the claims requested."
-                            />
-                            <ReactTooltip
-                              effect="solid"
-                              className="replicated-tooltip"
                             />
                           </label>
                         </div>
@@ -1039,14 +1032,11 @@ class IdentityProviders extends Component {
                               icon="info-circle-outline"
                               size={16}
                               className="gray-color u-marginLeft--10 clickable"
-                              data-tip="Groups claims (like the rest of oidc claims through dex) only refresh when the id token is refreshed
+                              data-tooltip-id="replicated-tooltip"
+                              data-tooltip-content="Groups claims (like the rest of oidc claims through dex) only refresh when the id token is refreshed
           meaning the regular refresh flow doesn't update the groups claim. As such by default the oidc connector
           doesn't allow groups claims. If you are okay with having potentially stale group claims you can use
           this option to enable groups claims through the oidc connector on a per-connector basis."
-                            />
-                            <ReactTooltip
-                              effect="solid"
-                              className="replicated-tooltip"
                             />
                           </label>
                         </div>
@@ -1085,12 +1075,9 @@ class IdentityProviders extends Component {
                               icon="info-circle-outline"
                               size={16}
                               className="gray-color u-marginLeft--10 clickable"
-                              data-tip='Some providers return claims without "email_verified", when they had no usage of emails verification in enrollment process
+                              data-tooltip-id="replicated-tooltip"
+                              data-tooltip-content='Some providers return claims without "email_verified", when they had no usage of emails verification in enrollment process
                               or if they are acting as a proxy for another IDP etc AWS Cognito with an upstream SAML IDP'
-                            />
-                            <ReactTooltip
-                              effect="solid"
-                              className="replicated-tooltip"
                             />
                           </label>
                         </div>
@@ -1106,11 +1093,8 @@ class IdentityProviders extends Component {
                               icon="info-circle-outline"
                               size={16}
                               className="gray-color u-marginLeft--10 clickable"
-                              data-tip="The set claim is used as user id."
-                            />
-                            <ReactTooltip
-                              effect="solid"
-                              className="replicated-tooltip"
+                              data-tooltip-id="replicated-tooltip"
+                              data-tooltip-content="The set claim is used as user id."
                             />
                           </div>
                           <input
@@ -1135,11 +1119,8 @@ class IdentityProviders extends Component {
                               icon="info-circle-outline"
                               size={16}
                               className="gray-color u-marginLeft--10 clickable"
-                              data-tip="The set claim is used as user name."
-                            />
-                            <ReactTooltip
-                              effect="solid"
-                              className="replicated-tooltip"
+                              data-tooltip-id="replicated-tooltip"
+                              data-tooltip-content="The set claim is used as user name."
                             />
                           </div>
                           <input
@@ -1167,12 +1148,9 @@ class IdentityProviders extends Component {
                             icon="info-circle-outline"
                             size={16}
                             className="gray-color u-marginLeft--10 clickable"
-                            data-tip='For offline_access, the prompt parameter is set by default to "prompt=consent".
+                            data-tooltip-id="replicated-tooltip"
+                            data-tooltip-content='For offline_access, the prompt parameter is set by default to "prompt=consent".
                               However this is not supported by all OIDC providers, some of them support different value for prompt, like "prompt=login" or "prompt=none"'
-                          />
-                          <ReactTooltip
-                            effect="solid"
-                            className="replicated-tooltip"
                           />
                         </div>
                         <input
@@ -1196,11 +1174,8 @@ class IdentityProviders extends Component {
                             icon="info-circle-outline"
                             size={16}
                             className="gray-color u-marginLeft--10 clickable"
-                            data-tip="Comma-separated list of additional scopes to request in token response. Default is profile and email"
-                          />
-                          <ReactTooltip
-                            effect="solid"
-                            className="replicated-tooltip"
+                            data-tooltip-id="replicated-tooltip"
+                            data-tooltip-content="Comma-separated list of additional scopes to request in token response. Default is profile and email"
                           />
                         </div>
                         <input
@@ -1226,11 +1201,8 @@ class IdentityProviders extends Component {
                           icon="info-circle-outline"
                           size={16}
                           className="gray-color u-marginLeft--10 clickable"
-                          data-tip="Some providers return non-standard claims (eg. mail). Use claimMapping to map those claims to standard claims"
-                        />
-                        <ReactTooltip
-                          effect="solid"
-                          className="replicated-tooltip"
+                          data-tooltip-id="replicated-tooltip"
+                          data-tooltip-content="Some providers return non-standard claims (eg. mail). Use claimMapping to map those claims to standard claims"
                         />
                       </div>
                       <p className="u-fontSize--normal u-lineHeight--normal u-fontWeight--normal u-marginTop--5">

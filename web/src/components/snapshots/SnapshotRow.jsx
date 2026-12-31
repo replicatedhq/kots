@@ -1,5 +1,4 @@
 import { Component } from "react";
-import ReactTooltip from "react-tooltip";
 import dayjs from "dayjs";
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
 dayjs.extend(isSameOrAfter);
@@ -122,9 +121,9 @@ class SnapshotRow extends Component {
                   className="clickable"
                   data-testid="snapshot-restore-button"
                   onClick={(e) => this.handleRestoreClick(e, snapshot)}
-                  data-tip="Restore from this backup"
+                  data-tooltip-id="replicated-tooltip"
+                  data-tooltip-content="Restore from this backup"
                 />
-                <ReactTooltip effect="solid" className="replicated-tooltip" />
               </div>
             )}
             {snapshot?.status !== "InProgress" && (

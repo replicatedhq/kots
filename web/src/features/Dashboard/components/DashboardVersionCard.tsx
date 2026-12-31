@@ -2,7 +2,6 @@ import classNames from "classnames";
 import { useEffect, useReducer } from "react";
 import Modal from "react-modal";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import ReactTooltip from "react-tooltip";
 
 import EditConfigIcon from "@components/shared/EditConfigIcon";
 import { useSelectedApp } from "@features/App";
@@ -473,10 +472,10 @@ const DashboardVersionCard = (props: Props) => {
           icon="release-notes"
           size={24}
           className="clickable"
-          data-tip="View release notes"
+          data-tooltip-id="replicated-tooltip"
+          data-tooltip-content="View release notes"
           onClick={() => showReleaseNotes(version.releaseNotes)}
         />
-        <ReactTooltip effect="solid" className="replicated-tooltip" />
       </div>
     );
   };
@@ -515,7 +514,8 @@ const DashboardVersionCard = (props: Props) => {
             <Link
               to={`/app/${selectedApp?.slug}/downstreams/${selectedApp?.downstream?.cluster?.slug}/version-history/preflight/${version?.sequence}`}
               className="u-position--relative"
-              data-tip="View preflight checks"
+              data-tooltip-id="replicated-tooltip"
+              data-tooltip-content="View preflight checks"
             >
               <Icon icon="preflight-checks" size={20} className="clickable" />
               {preflightState.preflightsFailed ||
@@ -556,7 +556,6 @@ const DashboardVersionCard = (props: Props) => {
                 </>
               ) : null}
             </Link>
-            <ReactTooltip effect="solid" className="replicated-tooltip" />
           </>
         ) : null}
       </div>
@@ -697,11 +696,11 @@ const DashboardVersionCard = (props: Props) => {
                       currentVersion?.status === "failed"
                     )
                   }
-                  data-tip="View deploy logs"
+                  data-tooltip-id="replicated-tooltip"
+                  data-tooltip-content="View deploy logs"
                 >
                   <Icon icon="view-logs" size={22} className="clickable" />
                 </span>
-                <ReactTooltip effect="solid" className="replicated-tooltip" />
               </div>
             ) : null}
             {currentVersion?.status === "deploying" ? null : (
@@ -1007,9 +1006,9 @@ const DashboardVersionCard = (props: Props) => {
             icon="info-circle-outline"
             size={16}
             className="gray-color u-marginLeft--5"
-            data-tip="This version may have been created before GitOps was enabled"
+            data-tooltip-id="replicated-tooltip"
+            data-tooltip-content="This version may have been created before GitOps was enabled"
           />
-          <ReactTooltip effect="solid" className="replicated-tooltip" />
         </div>
       );
     }
@@ -1173,14 +1172,13 @@ const DashboardVersionCard = (props: Props) => {
           >
             <span
               key={version.nonDeployableCause}
-              data-tip-disable={!isActionButtonDisabled(version)}
-              data-tip={version.nonDeployableCause}
-              data-for="disable-deployment-tooltip"
+              data-tooltip-hidden={!isActionButtonDisabled(version)}
+              data-tooltip-content={version.nonDeployableCause}
+              data-tooltip-id="disable-deployment-tooltip"
             >
               {actionButtonStatus(version)}
             </span>
           </button>
-          <ReactTooltip effect="solid" id="disable-deployment-tooltip" />
         </div>
       </div>
     );

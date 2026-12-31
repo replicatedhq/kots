@@ -21,7 +21,11 @@ import (
 )
 
 var (
-	InstallWaitDuration = 5 * time.Minute
+	// A slow CI runner network can stall kots install (image pulls, registry
+	// auth) well past 5 minutes; observed 2026-12-22 in validate-change-license,
+	// where the install did not exit within 300s. Eventually still returns as
+	// soon as the command exits 0, so 10 minutes only raises the ceiling.
+	InstallWaitDuration = 10 * time.Minute
 )
 
 type Installer struct {

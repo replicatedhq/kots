@@ -3,7 +3,6 @@ import MountAware from "@components/shared/MountAware";
 import { AirgapUploader } from "@src/utilities/airgapUploader";
 import { Utilities } from "@src/utilities/utilities";
 import { AvailableUpdate } from "@types";
-import ReactTooltip from "react-tooltip";
 
 export const AvailableUpdateRow = ({
   update,
@@ -57,10 +56,10 @@ export const AvailableUpdateRow = ({
                 icon="release-notes"
                 size={24}
                 onClick={() => showReleaseNotes(update?.releaseNotes)}
-                data-tip="View release notes"
+                data-tooltip-id="replicated-tooltip"
+                data-tooltip-content="View release notes"
                 className="u-marginRight--5 clickable"
               />
-              <ReactTooltip effect="solid" className="replicated-tooltip" />
             </>
           )}
           {children}
@@ -158,17 +157,13 @@ const AvailableUpdatesComponent = ({
                   >
                     <span
                       key={update.nonDeployableCause}
-                      data-tip-disable={update.isDeployable}
-                      data-tip={update.nonDeployableCause}
-                      data-for="disable-deployment-tooltip"
+                      data-tooltip-hidden={update.isDeployable}
+                      data-tooltip-content={update.nonDeployableCause}
+                      data-tooltip-id="disable-deployment-tooltip"
                     >
                       {isCurrentVersionLoading ? "Preparing..." : "Deploy"}
                     </span>
                   </button>
-                  <ReactTooltip
-                    effect="solid"
-                    id="disable-deployment-tooltip"
-                  />
                 </>
               </AvailableUpdateRow>
             );
