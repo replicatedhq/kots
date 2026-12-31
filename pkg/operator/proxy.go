@@ -12,6 +12,7 @@ import (
 	identitydeploy "github.com/replicatedhq/kots/pkg/identity/deploy"
 	identitytypes "github.com/replicatedhq/kots/pkg/identity/types"
 	"github.com/replicatedhq/kots/pkg/k8sutil"
+	kotsadmtypes "github.com/replicatedhq/kots/pkg/kotsadm/types"
 	"github.com/replicatedhq/kots/pkg/kotsutil"
 	"github.com/replicatedhq/kots/pkg/logger"
 	"github.com/replicatedhq/kots/pkg/proxy"
@@ -182,7 +183,7 @@ const (
 	proxyOwnerLabel  = "kots.io/kotsadm-deploy-namespace"
 )
 
-func proxySecretLabels() labels.Set {
+func proxySecretOwnerLabels() labels.Set {
 	return labels.Set{proxySecretLabel: "true", proxyOwnerLabel: util.PodNamespace}
 }
 
@@ -191,6 +192,7 @@ func proxySecretLabels() labels.Set {
 func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta metav1.ObjectMeta, httpProxy, httpsProxy string) (*corev1.Secret, error) {
 	namespace := meta.Name
 	secrets := client.CoreV1().Secrets(namespace)
+	secretLabels := kotsadmtypes.GetKotsadmLabels(proxySecretOwnerLabels())
 	data := map[string][]byte{"HTTP_PROXY": []byte(httpProxy), "HTTPS_PROXY": []byte(httpsProxy)}
 	secret, err := secrets.Get(ctx, proxy.SecretName, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
@@ -204,7 +206,7 @@ func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta me
 		return secrets.Create(ctx, &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: proxy.SecretName, Namespace: namespace,
-				Labels: proxySecretLabels(),
+				Labels: secretLabels,
 			},
 			Type: corev1.SecretTypeOpaque,
 			Data: data,
@@ -217,10 +219,11 @@ func ensureProxySecret(ctx context.Context, client kubernetes.Interface, meta me
 		(secret.Labels[proxyOwnerLabel] != "" && secret.Labels[proxyOwnerLabel] != util.PodNamespace) {
 		return nil, fmt.Errorf("refusing to overwrite unrelated Secret %s/%s", namespace, proxy.SecretName)
 	}
-	if secret.Labels[proxyOwnerLabel] == util.PodNamespace && maps.EqualFunc(secret.Data, data, bytes.Equal) {
+	secretLabels = kotsadmtypes.MergeLabels(secret.Labels, secretLabels)
+	if maps.Equal(secret.Labels, secretLabels) && maps.EqualFunc(secret.Data, data, bytes.Equal) {
 		return secret, nil
 	}
-	secret.Labels[proxyOwnerLabel] = util.PodNamespace
+	secret.Labels = secretLabels
 	secret.Data = data
 	return secrets.Update(ctx, secret, metav1.UpdateOptions{})
 }
@@ -243,7 +246,7 @@ func (o *Operator) cleanupProxySecrets(ctx context.Context, appSlug string, prev
 	}
 	opts := metav1.ListOptions{
 		FieldSelector: fields.OneTermEqualSelector("metadata.name", proxy.SecretName).String(),
-		LabelSelector: proxySecretLabels().AsSelector().String(),
+		LabelSelector: proxySecretOwnerLabels().AsSelector().String(),
 	}
 	for ns := range scopes {
 		secrets, err := o.k8sClientset.CoreV1().Secrets(ns).List(ctx, opts)

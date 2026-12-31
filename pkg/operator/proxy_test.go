@@ -23,6 +23,7 @@ import (
 )
 
 func TestProxySecret(t *testing.T) {
+	t.Setenv("EMBEDDED_CLUSTER_ID", "")
 	ctx := t.Context()
 	const ns = "application"
 	meta := metav1.ObjectMeta{Name: ns}
@@ -32,6 +33,18 @@ func TestProxySecret(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string][]byte{"HTTP_PROXY": []byte(httpProxy), "HTTPS_PROXY": {}}, secret.Data)
 	require.Equal(t, ns, secret.Namespace)
+	require.Equal(t, "velero", secret.Labels["kots.io/backup"])
+	require.Equal(t, "true", secret.Labels["kots.io/kotsadm"])
+
+	// Repair a previously managed Secret even when the credentials are unchanged.
+	delete(secret.Labels, "kots.io/backup")
+	secret.Labels["example.org/custom"] = "preserve"
+	_, err = client.CoreV1().Secrets(ns).Update(ctx, secret, metav1.UpdateOptions{})
+	require.NoError(t, err)
+	secret, err = ensureProxySecret(ctx, client, meta, httpProxy, "")
+	require.NoError(t, err)
+	require.Equal(t, "velero", secret.Labels["kots.io/backup"])
+	require.Equal(t, "preserve", secret.Labels["example.org/custom"])
 
 	client.ClearActions()
 	_, err = ensureProxySecret(ctx, client, meta, httpProxy, "")
@@ -80,6 +93,7 @@ const sdkProxyManifest = proxyDeploymentBase + `        - name: REPLICATED_NAMES
 `
 
 func TestProxySecretsForRenderedDeployments(t *testing.T) {
+	t.Setenv("EMBEDDED_CLUSTER_ID", "test-cluster")
 	t.Setenv("HTTP_PROXY", "")
 	t.Setenv("http_proxy", "http://test:fallback@proxy:3128")
 	t.Setenv("HTTPS_PROXY", "http://test:updated@proxy:3128")
@@ -138,8 +152,10 @@ spec:
 		rendered, err := ensureProxySecrets(ctx, fresh, "example", []byte(sdkProxyManifest), release, "target")
 		require.NoError(t, err)
 		require.Contains(t, string(rendered), proxyVersionAnnotation)
-		_, err = fresh.CoreV1().Secrets("app").Get(ctx, proxy.SecretName, metav1.GetOptions{})
+		sdkSecret, err := fresh.CoreV1().Secrets("app").Get(ctx, proxy.SecretName, metav1.GetOptions{})
 		require.NoError(t, err)
+		require.Equal(t, "infra", sdkSecret.Labels["replicated.com/disaster-recovery"])
+		require.Equal(t, "admin-console", sdkSecret.Labels["replicated.com/disaster-recovery-chart"])
 	}
 }
 
@@ -274,8 +290,8 @@ func TestCleanupProxySecretsNamespaced(t *testing.T) {
 	previous := &kotsutil.KotsKinds{}
 	previous.KotsApplication.Spec.AdditionalNamespaces = []string{"app", "foreign", "other-admin", "*"}
 	for ns, labels := range map[string]map[string]string{
-		"app":         proxySecretLabels(),
-		"outside":     proxySecretLabels(),
+		"app":         {proxySecretLabel: "true", proxyOwnerLabel: "admin"},
+		"outside":     {proxySecretLabel: "true", proxyOwnerLabel: "admin"},
 		"foreign":     nil,
 		"other-admin": {proxySecretLabel: "true", proxyOwnerLabel: "other"},
 	} {
