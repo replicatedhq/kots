@@ -16,6 +16,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/archiveutil"
 	"github.com/replicatedhq/kots/pkg/kotsutil"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/upstream/types"
 	"github.com/replicatedhq/kots/pkg/util"
 	"go.yaml.in/yaml/v3"
@@ -24,11 +25,11 @@ import (
 // configureChart will configure the chart archive (values.yaml),
 // repackage it, and return the updated content of the chart
 func configureChart(chartContent []byte, u *types.Upstream, options types.WriteOptions) ([]byte, error) {
-	replicatedChartName, isSubchart, err := findReplicatedChart(bytes.NewReader(chartContent), u.ReplicatedChartNames)
+	sdk, err := findReplicatedChart(bytes.NewReader(chartContent), u.ReplicatedChartNames)
 	if err != nil {
 		return nil, errors.Wrap(err, "find replicated chart")
 	}
-	if replicatedChartName == "" {
+	if sdk.key == "" {
 		return chartContent, nil
 	}
 
@@ -38,7 +39,7 @@ func configureChart(chartContent []byte, u *types.Upstream, options types.WriteO
 	}
 	defer os.RemoveAll(extractedArchiveRoot)
 
-	updatedValues, err := configureChartValues(chartValues, replicatedChartName, isSubchart, u, options)
+	updatedValues, err := configureChartValues(chartValues, sdk, u, options)
 	if err != nil {
 		return nil, errors.Wrap(err, "configure values yaml")
 	}
@@ -61,15 +62,17 @@ func configureChart(chartContent []byte, u *types.Upstream, options types.WriteO
 	return updatedContents, nil
 }
 
-// findReplicatedChart will look for the replicated chart in the archive
-// and return the values key for the replicated chart and whether it is a
-// subchart. The values key is the chart name, except when the chart is
-// included as a subchart with an alias declared on the dependency in the
-// parent's Chart.yaml — helm uses the alias as the values key in that case.
-func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) (string, bool, error) {
+type sdkChart struct {
+	name, key string
+	subchart  bool
+}
+
+// Helm uses a dependency alias as the values key. Older KOTS versions
+// always used the original chart name, so retain both for rewrites.
+func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) (sdkChart, error) {
 	gzReader, err := gzip.NewReader(chartArchive)
 	if err != nil {
-		return "", false, errors.Wrap(err, "failed to create gzip reader")
+		return sdkChart{}, errors.Wrap(err, "failed to create gzip reader")
 	}
 	defer gzReader.Close()
 
@@ -98,7 +101,7 @@ func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) 
 			break
 		}
 		if err != nil {
-			return "", false, errors.Wrap(err, "failed to read header from tar")
+			return sdkChart{}, errors.Wrap(err, "failed to read header from tar")
 		}
 
 		switch header.Typeflag {
@@ -115,7 +118,7 @@ func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) 
 
 			content, err := io.ReadAll(tarReader)
 			if err != nil {
-				return "", false, errors.Wrapf(err, "failed to read file %s", header.Name)
+				return sdkChart{}, errors.Wrapf(err, "failed to read file %s", header.Name)
 			}
 
 			chartInfo := struct {
@@ -126,7 +129,7 @@ func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) 
 				} `json:"dependencies" yaml:"dependencies"`
 			}{}
 			if err := yaml.Unmarshal(content, &chartInfo); err != nil {
-				return "", false, errors.Wrapf(err, "failed to unmarshal %s", header.Name)
+				return sdkChart{}, errors.Wrapf(err, "failed to unmarshal %s", header.Name)
 			}
 
 			chartFiles = append(chartFiles, chartFile{
@@ -160,12 +163,12 @@ func findReplicatedChart(chartArchive io.Reader, replicatedChartNames []string) 
 						}
 					}
 				}
-				return valuesKey, isSubchart, nil
+				return sdkChart{name: replicatedChartName, key: valuesKey, subchart: isSubchart}, nil
 			}
 		}
 	}
 
-	return "", false, nil
+	return sdkChart{}, nil
 }
 
 func findTopLevelChartValues(r io.Reader) (valuesYaml []byte, pathInArchive string, workspace string, finalErr error) {
@@ -259,7 +262,7 @@ func findTopLevelChartValues(r io.Reader) (valuesYaml []byte, pathInArchive stri
 	return
 }
 
-func configureChartValues(valuesYAML []byte, replicatedChartName string, isSubchart bool, u *types.Upstream, options types.WriteOptions) ([]byte, error) {
+func configureChartValues(valuesYAML []byte, sdk sdkChart, u *types.Upstream, options types.WriteOptions) ([]byte, error) {
 	// unmarshal to insert the replicated values
 	var valuesNode yaml.Node
 	if err := yaml.Unmarshal([]byte(valuesYAML), &valuesNode); err != nil {
@@ -270,11 +273,11 @@ func configureChartValues(valuesYAML []byte, replicatedChartName string, isSubch
 		return nil, errors.New("no content")
 	}
 
-	if replicatedChartName != "" {
-		err := addReplicatedValues(valuesNode.Content[0], replicatedChartName, isSubchart, u, options)
-		if err != nil {
-			return nil, errors.Wrap(err, "add replicated values")
-		}
+	if sdk.name != sdk.key {
+		removeLegacyProxyEnv(valuesNode.Content[0], sdk.name)
+	}
+	if err := addReplicatedValues(valuesNode.Content[0], sdk.key, sdk.subchart, u, options); err != nil {
+		return nil, errors.Wrap(err, "add replicated values")
 	}
 
 	if err := addGlobalReplicatedValues(valuesNode.Content[0], u, options); err != nil {
@@ -287,6 +290,27 @@ func configureChartValues(valuesYAML []byte, replicatedChartName string, isSubch
 	}
 
 	return updatedValues, nil
+}
+
+// A config-only change starts from the previously configured archive.
+// Remove just the old KOTS list, preserving vendor settings under both keys.
+func removeLegacyProxyEnv(doc *yaml.Node, name string) {
+	for i := 0; i+1 < len(doc.Content); i += 2 {
+		if doc.Content[i].Value != name {
+			continue
+		}
+		old := doc.Content[i+1]
+		var values map[string]any
+		if old.Decode(&values) != nil || proxy.SDKEnv(values) == nil {
+			return
+		}
+		for j := 0; j+1 < len(old.Content); j += 2 {
+			if old.Content[j].Value == "extraEnv" {
+				old.Content = append(old.Content[:j], old.Content[j+2:]...)
+				return
+			}
+		}
+	}
 }
 
 func addReplicatedValues(doc *yaml.Node, replicatedChartName string, isSubchart bool, u *types.Upstream, options types.WriteOptions) error {
@@ -303,8 +327,8 @@ func addReplicatedValues(doc *yaml.Node, replicatedChartName string, isSubchart 
 	// we make sure to add the values under the subchart name
 	// as helm expects the field name to match the subchart name
 	if isSubchart {
-		for i, n := range doc.Content {
-			if n.Value == replicatedChartName { // check if field already exists
+		for i := 0; i+1 < len(doc.Content); i += 2 {
+			if doc.Content[i].Value == replicatedChartName {
 				targetNode = doc.Content[i+1]
 				hasReplicatedValues = true
 				break
@@ -365,25 +389,26 @@ func buildReplicatedValues(u *types.Upstream, options types.WriteOptions) (map[s
 		replicatedValues["clusterRole"] = "kotsadm-role"
 	}
 
-	replicatedValues["extraEnv"] = []struct {
-		Name  string `yaml:"name"`
-		Value string `yaml:"value"`
-	}{
-		{
-			Name:  "HTTP_PROXY",
-			Value: options.HTTPProxyEnvValue,
-		},
-		{
-			Name:  "HTTPS_PROXY",
-			Value: options.HTTPSProxyEnvValue,
-		},
-		{
-			Name:  "NO_PROXY",
-			Value: options.NoProxyEnvValue,
-		},
+	// Helm values are also saved in the version archive. Only the operator
+	// writes the Secret, after rendering has resolved the SDK namespace.
+	replicatedValues["extraEnv"] = []map[string]any{
+		proxyEnv("HTTP_PROXY", options.HTTPProxyEnvValue),
+		proxyEnv("HTTPS_PROXY", options.HTTPSProxyEnvValue),
+		proxyEnv("NO_PROXY", options.NoProxyEnvValue),
 	}
 
 	return replicatedValues, nil
+}
+
+func proxyEnv(name, value string) map[string]any {
+	env := proxy.Env(name, value)
+	if env.ValueFrom == nil {
+		return map[string]any{"name": name, "value": value}
+	}
+	ref := env.ValueFrom.SecretKeyRef
+	return map[string]any{"name": name, "valueFrom": map[string]any{
+		"secretKeyRef": map[string]string{"name": ref.Name, "key": ref.Key},
+	}}
 }
 
 func addGlobalReplicatedValues(doc *yaml.Node, u *types.Upstream, options types.WriteOptions) error {

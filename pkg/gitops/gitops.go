@@ -26,6 +26,7 @@ import (
 	"github.com/replicatedhq/kots/pkg/crypto"
 	"github.com/replicatedhq/kots/pkg/k8sutil"
 	"github.com/replicatedhq/kots/pkg/kotsadm/types"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	"golang.org/x/crypto/ssh"
 	v1 "k8s.io/api/core/v1"
@@ -732,6 +733,11 @@ func CreateGitOpsCommit(gitOpsConfig *GitOpsConfig, appSlug string, appName stri
 	out, _, err := apparchive.GetRenderedApp(archiveDir, downstreamName, binaries.GetKustomizeBinPath())
 	if err != nil {
 		return "", errors.Wrap(err, "failed to get rendered app")
+	}
+
+	if proxy.UsesSecret(out) {
+		instructions := "# " + strings.ReplaceAll(proxy.SetupInstructions, "\n", "\n# ") + "\n"
+		out = append([]byte(instructions), out...)
 	}
 
 	// using the deploy key, create the commit in a new branch

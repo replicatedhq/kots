@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -17,15 +18,16 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/kots/pkg/appstate"
 	"github.com/replicatedhq/kots/pkg/archives"
-	"github.com/replicatedhq/kots/pkg/archiveutil"
 	"github.com/replicatedhq/kots/pkg/helm"
 	"github.com/replicatedhq/kots/pkg/k8sutil"
 	"github.com/replicatedhq/kots/pkg/logger"
 	"github.com/replicatedhq/kots/pkg/operator/applier"
 	operatortypes "github.com/replicatedhq/kots/pkg/operator/types"
+	"github.com/replicatedhq/kots/pkg/proxy"
 	"github.com/replicatedhq/kots/pkg/util"
 	"github.com/replicatedhq/kotskinds/pkg/helmchart"
 	"go.yaml.in/yaml/v3"
+	"helm.sh/helm/v4/pkg/chart/v2/loader"
 	corev1 "k8s.io/api/core/v1"
 	kuberneteserrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -50,10 +52,17 @@ var (
 // runHelm runs helm with the given args. On shutdown, helm gets SIGTERM instead of being killed.
 // helm upgrade/install handles SIGTERM by marking the release as failed rather than leaving it pending.
 func runHelm(args ...string) ([]byte, []byte, error) {
+	return runHelmWithPlugins("", args...)
+}
+
+func runHelmWithPlugins(plugins string, args ...string) ([]byte, []byte, error) {
 	helmRunning.RLock()
 	defer helmRunning.RUnlock()
 
 	cmd := exec.CommandContext(helmCtx, helmBinary, args...)
+	if plugins != "" {
+		cmd.Env = append(os.Environ(), "HELM_PLUGINS="+plugins)
+	}
 	cmd.Cancel = func() error {
 		return cmd.Process.Signal(syscall.SIGTERM)
 	}
@@ -372,7 +381,15 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 			installDir := filepath.Join(v1beta2ChartsDir, dir.Name)
 			chartPath := filepath.Join(installDir, fmt.Sprintf("%s-%s.tgz", dir.ChartName, dir.ChartVersion))
 			valuesPath := filepath.Join(installDir, "values.yaml")
-			args = append(args, chartPath, "-f", valuesPath)
+			args = append(args, chartPath)
+			if len(dir.proxyValues) > 0 {
+				values, err := proxyValueArgs(dir, valuesPath)
+				if err != nil {
+					return nil, errors.Wrap(err, "prepare SDK proxy values")
+				}
+				args = append(args, values...)
+			}
+			args = append(args, "-f", valuesPath)
 		} else {
 			return nil, errors.Errorf("unknown api version %s", dir.APIVersion)
 		}
@@ -402,8 +419,22 @@ func (c *Client) installWithHelm(v1Beta1ChartsDir, v1beta2ChartsDir string, kots
 			args = append(args, "--debug")
 		}
 
+		var plugins string
+		if dir.needsProxy {
+			root, err := os.MkdirTemp("", "kots-helm-plugins-")
+			if err != nil {
+				return nil, err
+			}
+			defer os.RemoveAll(root)
+			plugins, err = proxyPostRenderer(root, dir)
+			if err != nil {
+				return nil, errors.Wrapf(err, "prepare proxy for release %s", dir.ReleaseName)
+			}
+			args = append(args, "--post-renderer", "kots-sdk-proxy")
+		}
+
 		logger.Infof("running helm with arguments %v", args)
-		stdout, stderr, err := runHelm(args...)
+		stdout, stderr, err := runHelmWithPlugins(plugins, args...)
 		if err != nil {
 			logger.Infof("stdout (helm install) = %s", stdout)
 			logger.Infof("stderr (helm install) = %s", stderr)
@@ -451,6 +482,8 @@ type orderedDir struct {
 	Namespace    string
 	UpgradeFlags []string
 	APIVersion   string
+	needsProxy   bool
+	proxyValues  []byte
 }
 
 func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface, targetNamespace string, isUninstall bool) ([]orderedDir, error) {
@@ -469,12 +502,14 @@ func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsChart
 			if err != nil {
 				return nil, errors.Wrapf(err, "failed to find chart name and version in %s", chartDir)
 			}
-			foundDirs = append(foundDirs, orderedDir{
-				Name:         dir.Name(),
-				ChartName:    chartName,
-				ChartVersion: chartVersion,
-				APIVersion:   "kots.io/v1beta1",
-			})
+			chart := orderedDir{Name: dir.Name(), ChartName: chartName, ChartVersion: chartVersion, APIVersion: "kots.io/v1beta1"}
+			if !isUninstall {
+				chart.needsProxy, err = proxy.DirUsesSecret(chartDir)
+				if err != nil {
+					return nil, errors.Wrap(err, "inspect rendered chart for proxy references")
+				}
+			}
+			foundDirs = append(foundDirs, chart)
 		}
 	}
 
@@ -491,17 +526,12 @@ func getSortedCharts(v1Beta1ChartsDir string, v1Beta2ChartsDir string, kotsChart
 				return nil, errors.Wrapf(err, "failed to find chart tgz in %s", chartDir)
 			}
 
-			chartName, chartVersion, err := findChartNameAndVersionInArchive(archivePath)
+			chart, err := readChartArchive(archivePath, !isUninstall)
 			if err != nil {
-				return nil, errors.Wrapf(err, "failed to find chart name and version in %s", archivePath)
+				return nil, errors.Wrapf(err, "failed to inspect chart %s", archivePath)
 			}
-
-			foundDirs = append(foundDirs, orderedDir{
-				Name:         dir.Name(),
-				ChartName:    chartName,
-				ChartVersion: chartVersion,
-				APIVersion:   "kots.io/v1beta2",
-			})
+			chart.Name = dir.Name()
+			foundDirs = append(foundDirs, chart)
 		}
 	}
 
@@ -607,18 +637,19 @@ func findChartTgz(dir string) (string, error) {
 	return "", errors.New("no tgz found")
 }
 
-func findChartNameAndVersionInArchive(archivePath string) (string, string, error) {
-	tmpDir, err := os.MkdirTemp("", "kots")
+func readChartArchive(archivePath string, forInstall bool) (orderedDir, error) {
+	chart := orderedDir{APIVersion: "kots.io/v1beta2"}
+	loaded, err := loader.Load(archivePath)
 	if err != nil {
-		return "", "", errors.Wrap(err, "failed to create temp dir")
+		return chart, errors.Wrap(err, "load Helm chart")
 	}
-	defer os.RemoveAll(tmpDir)
-
-	if err := archiveutil.ExtractTGZStripComponents(context.TODO(), archivePath, tmpDir, 1); err != nil {
-		return "", "", errors.Wrap(err, "failed to extract archive")
+	chart.ChartName, chart.ChartVersion = loaded.Name(), loaded.Metadata.Version
+	if !forInstall {
+		return chart, nil
 	}
-
-	return findChartNameAndVersion(tmpDir)
+	chart.proxyValues, err = sdkProxyValues(loaded.Values)
+	chart.needsProxy = bytes.Contains(chart.proxyValues, []byte(proxy.SecretName))
+	return chart, err
 }
 
 func (c *Client) uninstallWithHelm(v1Beta1ChartsDir, v1Beta2ChartsDir string, kotsCharts []helmchart.HelmChartInterface) error {
@@ -755,10 +786,11 @@ func findMatchingHelmCharts(chartsDir string, kotsCharts []helmchart.HelmChartIn
 				if err != nil {
 					return nil, errors.Wrapf(err, "failed to find chart tgz in %s", chartDir)
 				}
-				chartName, chartVersion, err = findChartNameAndVersionInArchive(archivePath)
+				chart, err := readChartArchive(archivePath, false)
 				if err != nil {
-					return nil, errors.Wrapf(err, "failed to find chart name and version in %s", chartDir)
+					return nil, errors.Wrapf(err, "failed to find chart name and version in %s", archivePath)
 				}
+				chartName, chartVersion = chart.ChartName, chart.ChartVersion
 			} else {
 				return nil, errors.Errorf("unknown api version %s", kotsChart.GetAPIVersion())
 			}

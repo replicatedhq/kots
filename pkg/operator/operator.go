@@ -377,7 +377,6 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 	if err != nil {
 		return false, errors.Wrap(err, "failed to get rendered app")
 	}
-	base64EncodedManifests := base64.StdEncoding.EncodeToString(renderedManifests)
 
 	v1beta1ChartsArchive, _, err := apparchive.GetRenderedV1Beta1ChartsArchive(deployedVersionArchive, downstreams.Name, kustomizeBinPath)
 	if err != nil {
@@ -458,7 +457,6 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 		Sequence:                     sequence,
 		AdditionalNamespaces:         kotsKinds.KotsApplication.Spec.AdditionalNamespaces,
 		ImagePullSecrets:             imagePullSecrets,
-		Manifests:                    base64EncodedManifests,
 		PreviousManifests:            base64EncodedPreviousManifests,
 		V1Beta1ChartsArchive:         v1beta1ChartsArchive,
 		PreviousV1Beta1ChartsArchive: previousV1beta1ChartsArchive,
@@ -488,9 +486,17 @@ func (o *Operator) deployApp(appID string, sequence int64) (deployed bool, deplo
 		return true, nil
 	}
 
+	renderedManifests, err = ensureProxySecrets(context.Background(), o.k8sClientset, app.Slug, renderedManifests, "", util.AppNamespace())
+	if err != nil {
+		return false, errors.Wrap(err, "prepare application proxy credentials")
+	}
+	deployArgs.Manifests = base64.StdEncoding.EncodeToString(renderedManifests)
 	deployed, err = o.client.DeployApp(deployArgs)
 	if err != nil {
 		return false, errors.Wrap(err, "failed to deploy app")
+	}
+	if deployed && previousKotsKinds != nil {
+		o.cleanupProxySecrets(context.Background(), app.Slug, previousKotsKinds)
 	}
 
 	return deployed, nil
