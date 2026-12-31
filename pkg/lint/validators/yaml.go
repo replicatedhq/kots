@@ -6,7 +6,7 @@ import (
 
 	"github.com/replicatedhq/kots/pkg/lint/types"
 	"github.com/replicatedhq/kots/pkg/lint/util"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
 // ValidateYAML validates that all YAML files have valid syntax
@@ -34,7 +34,7 @@ func lintFileHasValidYAML(file types.SpecFile) []types.LintExpression {
 
 	reader := bytes.NewReader([]byte(file.Content))
 	decoder := yaml.NewDecoder(reader)
-	decoder.SetStrict(true)
+	decoder.KnownFields(true)
 
 	for {
 		var doc interface{}
