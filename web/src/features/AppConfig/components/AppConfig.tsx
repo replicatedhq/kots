@@ -703,7 +703,6 @@ class AppConfig extends Component<Props, State> {
       configGroups,
       configLoading,
       displayErrorModal,
-      downstreamVersion,
       errorTitle,
       gettingConfigErrMsg,
       savingConfig,
@@ -722,14 +721,6 @@ class AppConfig extends Component<Props, State> {
 
     const gitops = app.downstream?.gitops;
     const isNewVersion = !fromLicenseFlow && params.sequence == undefined;
-
-    const urlParams = new URLSearchParams(window.location.search);
-
-    let downstreamVersionLabel = downstreamVersion?.versionLabel;
-    if (!downstreamVersionLabel) {
-      // TODO: add error handling for this. empty string is not valid
-      downstreamVersionLabel = urlParams.get("semver") || "";
-    }
 
     const saveButtonText = fromLicenseFlow ? "Continue" : "Save config";
 

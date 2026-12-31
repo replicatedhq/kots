@@ -123,7 +123,7 @@ const GitOpsProvider = ({ children }) => {
         setGitopsConnected(updateSelectedApp?.downstream.gitops?.isConnected);
       }
     } catch (err) {
-      throw Error(err);
+      throw Error(err, { cause: err });
     }
   };
 
