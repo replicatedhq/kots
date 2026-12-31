@@ -1,0 +1,22 @@
+pkg/operator/proxy.go
+  s_c4cef4a2dc8aed::t_adee6a9abf54fc 15,186,195,209,222-223,226,249
+pkg/operator/proxy_test.go
+  s_c4cef4a2dc8aed::t_497c2f9e5d9ad8 26,36-47,96,155,157-158
+  s_c4cef4a2dc8aed::t_52e385345ff317 293-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe9035d39e5e794e3e9dc297830681c9f17b0aac",
+  "prompts": {},
+  "sessions": {
+    "s_c4cef4a2dc8aed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7ff-7e02-7022-997b-b392edf787db",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mikhail Swift <mikhail@replicated.com>"
+    }
+  }
+}
