@@ -2,10 +2,9 @@ import { useEffect, useReducer } from "react";
 import Modal from "react-modal";
 import CodeSnippet from "@components/shared/CodeSnippet";
 import { useNavigate, useParams } from "react-router-dom";
-import { App, LicenseFile, SupportBundle } from "@types";
+import { App, SupportBundle } from "@types";
 import Dropzone from "react-dropzone";
 import Icon from "@components/Icon";
-import isEmpty from "lodash/isEmpty";
 import randomstring from "randomstring";
 import { Repeater } from "../../utilities/repeater";
 import { useSelectedApp } from "@features/App";
@@ -23,7 +22,7 @@ type State = {
   fileUploading: boolean;
   generateBundleErrMsg: string;
   showGetBundleSpec: boolean;
-  supportBundleFile: LicenseFile | null;
+  supportBundleFile: File | null;
   uploadBundleErrMsg: string;
   supportBundles: SupportBundle[] | null;
   listSupportBundlesJob: Repeater;
@@ -48,7 +47,7 @@ const GenerateSupportBundleModal = ({
       fileUploading: false,
       generateBundleErrMsg: "",
       showGetBundleSpec: false,
-      supportBundleFile: {} as LicenseFile,
+      supportBundleFile: {} as File,
       uploadBundleErrMsg: "",
       supportBundles: null,
       listSupportBundlesJob: new Repeater(),
@@ -207,7 +206,7 @@ const GenerateSupportBundleModal = ({
       });
   };
 
-  const onDrop = (files: LicenseFile[]) => {
+  const onDrop = (files: File[]) => {
     setState({ supportBundleFile: files[0] });
   };
 
@@ -251,7 +250,7 @@ const GenerateSupportBundleModal = ({
     }
   };
 
-  const hasFile = state.supportBundleFile && !isEmpty(state.supportBundleFile);
+  const hasFile = !!state.supportBundleFile?.name;
   const clearFile = () => {
     setState({ supportBundleFile: null });
   };
@@ -382,25 +381,33 @@ const GenerateSupportBundleModal = ({
               </p>
             )}
             <Dropzone
-              className="Dropzone-wrapper"
-              accept="application/gzip, .gz"
+              accept={{ "application/gzip": [".gz"] }}
               onDropAccepted={onDrop}
               multiple={false}
-              data-testid="dropzone-support-bundle-file"
             >
-              {!hasFile && (
-                <div className="u-textAlign--center">
-                  <Icon
-                    icon="yaml-icon"
-                    size={40}
-                    className="u-marginBottom--10 gray-color"
-                  />
-                  <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
-                    Drag your bundle here or{" "}
-                    <span className="u-linkColor u-fontWeight--medium u-textDecoration--underlineOnHover">
-                      choose a file to upload
-                    </span>
-                  </p>
+              {({ getRootProps, getInputProps }) => (
+                <div
+                  {...getRootProps({
+                    className: "Dropzone-wrapper",
+                    "data-testid": "dropzone-support-bundle-file",
+                  })}
+                >
+                  <input {...getInputProps()} />
+                  {!hasFile && (
+                    <div className="u-textAlign--center">
+                      <Icon
+                        icon="yaml-icon"
+                        size={40}
+                        className="u-marginBottom--10 gray-color"
+                      />
+                      <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
+                        Drag your bundle here or{" "}
+                        <span className="u-linkColor u-fontWeight--medium u-textDecoration--underlineOnHover">
+                          choose a file to upload
+                        </span>
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </Dropzone>

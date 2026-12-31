@@ -86,10 +86,10 @@ async function dashboardAirgapUpdate(page: Page, expect: Expect) {
 }
 
 async function validateConfigureUpdate(page: Page, expect: Expect) {
-  page.goto("/app/airgap-smoke-test/config/1");
+  await page.goto("/app/airgap-smoke-test/config/1");
   let group = page.getByTestId("config-group-example_settings");
   let inputGroup = group.locator("#example_config_required_2-group");
-  await expect(inputGroup.locator(".card-item-title")).toContainText("Another Required Example (without default value)");
+  await expect(inputGroup.locator(".card-item-title")).toContainText("Another Required Example (without default value)", { timeout: 30000 });
   await expect(inputGroup.locator(".card-item-title .required")).toContainText("Required");
   await inputGroup.getByRole("textbox").click();
   await inputGroup.getByRole("textbox").fill("some other value");

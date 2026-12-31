@@ -14,7 +14,7 @@ import {
 import Loader from "../shared/Loader";
 import styled from "styled-components";
 
-import { App, AppLicense, LicenseFile } from "@src/types";
+import { App, AppLicense } from "@src/types";
 import "@src/scss/components/apps/AppLicense.scss";
 import { LicenseFields } from "@features/Dashboard";
 import { useLicenseWithIntercept } from "@features/App";
@@ -33,7 +33,7 @@ type State = {
   showNextStepModal: boolean;
   entitlementsToShow: string[];
   showLicenseChangeModalState: boolean;
-  licenseChangeFile: LicenseFile | null;
+  licenseChangeFile: File | null;
   changingLicense: boolean;
   licenseChangeMessage: string;
   licenseChangeMessageType: string;
@@ -217,7 +217,7 @@ const AppLicenseComponent = () => {
       });
   };
 
-  const onDrop = async (files: LicenseFile[]) => {
+  const onDrop = async (files: File[]) => {
     // TODO: TextDecoder.decode() expects arg of BufferSource | undefined
     // getFileContent returns string, ArrayBuffer, or null. Need to figure out
     // eslint-disable-next-line
@@ -226,7 +226,7 @@ const AppLicenseComponent = () => {
     syncAppLicense(contentStr);
   };
 
-  const onLicenseChangeDrop = async (files: LicenseFile[]) => {
+  const onLicenseChangeDrop = async (files: File[]) => {
     setState({
       licenseChangeFile: files[0],
       licenseChangeMessage: "",
@@ -575,15 +575,26 @@ const AppLicenseComponent = () => {
                   )}
                   {app.isAirgap ? (
                     <Dropzone
-                      className="Dropzone-wrapper"
-                      data-testid="license-upload-dropzone"
-                      accept={["application/x-yaml", ".yaml", ".yml"]}
+                      accept={{ "application/x-yaml": [".yaml", ".yml"] }}
                       onDropAccepted={onDrop}
                       multiple={false}
                     >
-                      <button className="btn primary blue" disabled={loading}>
-                        {loading ? "Uploading" : "Upload license"}
-                      </button>
+                      {({ getRootProps, getInputProps }) => (
+                        <div
+                          {...getRootProps({
+                            className: "Dropzone-wrapper",
+                            "data-testid": "license-upload-dropzone",
+                          })}
+                        >
+                          <input {...getInputProps()} />
+                          <button
+                            className="btn primary blue"
+                            disabled={loading}
+                          >
+                            {loading ? "Uploading" : "Upload license"}
+                          </button>
+                        </div>
+                      )}
                     </Dropzone>
                   ) : (
                     <div className="flex flex-column">
@@ -749,32 +760,41 @@ const AppLicenseComponent = () => {
                 </div>
               ) : (
                 <Dropzone
-                  className="Dropzone-wrapper"
-                  accept={["application/x-yaml", ".yaml", ".yml"]}
+                  accept={{ "application/x-yaml": [".yaml", ".yml"] }}
                   onDropAccepted={onLicenseChangeDrop}
                   multiple={false}
                 >
-                  <div className="u-textAlign--center">
-                    <Icon
-                      icon="yaml-icon"
-                      size={40}
-                      className="u-marginBottom--10 gray-color"
-                      color={""}
-                      style={{}}
-                      disableFill={false}
-                      removeInlineStyle={false}
-                    />
-                    <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
-                      Drag your new license here or{" "}
-                      <span className="link u-textDecoration--underlineOnHover">
-                        choose a file
-                      </span>
-                    </p>
-                    <p className="u-fontSize--small u-textColor--bodyCopy u-fontWeight--normal u-lineHeight--normal u-marginTop--10">
-                      This will be a .yaml file. Please contact your account rep
-                      if you are unable to locate your new license file.
-                    </p>
-                  </div>
+                  {({ getRootProps, getInputProps }) => (
+                    <div
+                      {...getRootProps({
+                        className: "Dropzone-wrapper",
+                      })}
+                    >
+                      <input {...getInputProps()} />
+                      <div className="u-textAlign--center">
+                        <Icon
+                          icon="yaml-icon"
+                          size={40}
+                          className="u-marginBottom--10 gray-color"
+                          color={""}
+                          style={{}}
+                          disableFill={false}
+                          removeInlineStyle={false}
+                        />
+                        <p className="u-fontSize--normal u-textColor--secondary u-fontWeight--medium u-lineHeight--normal">
+                          Drag your new license here or{" "}
+                          <span className="link u-textDecoration--underlineOnHover">
+                            choose a file
+                          </span>
+                        </p>
+                        <p className="u-fontSize--small u-textColor--bodyCopy u-fontWeight--normal u-lineHeight--normal u-marginTop--10">
+                          This will be a .yaml file. Please contact your
+                          account rep if you are unable to locate your new
+                          license file.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </Dropzone>
               )}
             </div>

@@ -63,7 +63,7 @@ const validateAirgapUpdateRestrictive = async (page: Page, expect: Expect) => {
   await airgapUpdate(page, expect, '/tmp/app.airgap');
 
   const errorMessage = airgapUpdateErrorMessage(page);
-  await expect(errorMessage).toContainText("requires");
+  await expect(errorMessage).toContainText("requires", { timeout: 30000 });
   await expect(errorMessage).toContainText("Upgrade KOTS");
   await expect(errorMessage).toContainText(constants.RESTRICTIVE_MIN_KOTS_VERSION);
 };

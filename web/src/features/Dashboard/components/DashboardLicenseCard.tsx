@@ -14,7 +14,7 @@ import "@src/scss/components/apps/AppLicense.scss";
 import { Link } from "react-router-dom";
 import LicenseFields from "./LicenseFields";
 import Icon from "@src/components/Icon";
-import { App, LicenseFile, AppLicense } from "@src/types/index";
+import { App, AppLicense } from "@src/types/index";
 
 type Props = {
   app: App;
@@ -129,7 +129,7 @@ const DashboardLicenseCard = (props: Props) => {
       });
   };
 
-  const onDrop = async (files: LicenseFile[]) => {
+  const onDrop = async (files: File[]) => {
     // TODO: TextDecoder.decode() expects arg of BufferSource | undefined
     // getFileContent returns string, ArrayBuffer, or null. Need to figure out
     // eslint-disable-next-line
@@ -201,18 +201,26 @@ const DashboardLicenseCard = (props: Props) => {
         </div>
         {app?.isAirgap ? (
           <Dropzone
-            className="Dropzone-wrapper flex alignItems--center"
-            accept={["application/x-yaml", ".yaml", ".yml"]}
+            accept={{ "application/x-yaml": [".yaml", ".yml"] }}
             onDropAccepted={onDrop}
             multiple={false}
           >
-            <span className="icon clickable dashboard-card-upload-version-icon u-marginRight--5" />
-            <span
-              className="link u-fontSize--small"
-              onClick={() => syncLicense("")}
-            >
-              Upload license
-            </span>
+            {({ getRootProps, getInputProps }) => (
+              <div
+                {...getRootProps({
+                  className: "Dropzone-wrapper flex alignItems--center",
+                })}
+              >
+                <input {...getInputProps()} />
+                <span className="icon clickable dashboard-card-upload-version-icon u-marginRight--5" />
+                <span
+                  className="link u-fontSize--small"
+                  onClick={() => syncLicense("")}
+                >
+                  Upload license
+                </span>
+              </div>
+            )}
           </Dropzone>
         ) : syncingLicense ? (
           <div className="flex alignItems--center">

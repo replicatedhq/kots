@@ -1,6 +1,5 @@
 import { Component } from "react";
 import Clipboard from "clipboard";
-import isEmpty from "lodash/isEmpty";
 import Dropzone from "react-dropzone";
 import randomstring from "randomstring";
 
@@ -92,7 +91,7 @@ class UploadSupportBundleModal extends Component {
 
   render() {
     const { supportBundle, fileUploading } = this.state;
-    const hasFile = supportBundle && !isEmpty(supportBundle);
+    const hasFile = !!supportBundle?.name;
 
     return (
       <div className="console">
@@ -117,24 +116,32 @@ class UploadSupportBundleModal extends Component {
                   className={`FileUpload-wrapper ${hasFile ? "has-file" : ""}`}
                 >
                   <Dropzone
-                    className="Dropzone-wrapper"
-                    accept="application/gzip, .gz"
+                    accept={{ "application/gzip": [".gz"] }}
                     onDropAccepted={this.onDrop}
                     multiple={false}
                   >
-                    {hasFile ? (
-                      <p className="u-fontSize--normal u-fontWeight--medium">
-                        {supportBundle.name}
-                      </p>
-                    ) : (
-                      <div className="u-textAlign--center">
-                        <span className="icon u-TarFileIcon u-marginBottom--20"></span>
-                        <p className="u-fontSize--normal u-textColor--bodyCopy u-fontWeight--medium u-lineHeight--normal">
-                          Drag your bundle here or{" "}
-                          <span className="link u-textDecoration--underlineOnHover">
-                            choose a file to upload
-                          </span>
-                        </p>
+                    {({ getRootProps, getInputProps }) => (
+                      <div
+                        {...getRootProps({
+                          className: "Dropzone-wrapper",
+                        })}
+                      >
+                        <input {...getInputProps()} />
+                        {hasFile ? (
+                          <p className="u-fontSize--normal u-fontWeight--medium">
+                            {supportBundle.name}
+                          </p>
+                        ) : (
+                          <div className="u-textAlign--center">
+                            <span className="icon u-TarFileIcon u-marginBottom--20"></span>
+                            <p className="u-fontSize--normal u-textColor--bodyCopy u-fontWeight--medium u-lineHeight--normal">
+                              Drag your bundle here or{" "}
+                              <span className="link u-textDecoration--underlineOnHover">
+                                choose a file to upload
+                              </span>
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </Dropzone>
