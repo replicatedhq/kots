@@ -340,7 +340,7 @@ export const DashboardSnapshotsCard = (props: Props) => {
             className="has-arrow u-marginLeft--5"
           />
         </Link>
-        <p className="tw-mt-2 u-textColor--error u-fontSize--normal u-lineHeight--normal">
+        <p className="tw:mt-2 u-textColor--error u-fontSize--normal u-lineHeight--normal">
           {state.startSnapshotErrorMsg}
         </p>
       </div>

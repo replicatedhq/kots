@@ -133,7 +133,7 @@ const PreflightResultErrors = (props: Props) => {
       className="flex flex1 flex-column"
       data-testid="preflight-result-errors"
     >
-      <div className="flex flex1 u-height--full u-width--full u-marginTop--5 tw-mb-6">
+      <div className="flex flex1 u-height--full u-width--full u-marginTop--5 tw:mb-6">
         <div className="flex-column u-width--full u-overflow--hidden u-paddingTop--30 u-paddingBottom--5 alignItems--center justifyContent--center">
           <div className="PreChecksBox-wrapper flex-column u-padding--20">
             <div className="flex">

@@ -18,7 +18,7 @@ const AppLoading = () => {
     }
   }, [appsData]);
   return (
-    <div className="flex justifyContent--center alignItems--center tw-h-full">
+    <div className="flex justifyContent--center alignItems--center tw:h-full">
       <p>Waiting for license to install...</p>
     </div>
   );

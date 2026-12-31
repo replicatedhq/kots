@@ -51,7 +51,7 @@ const UpgradeStatusModal = (props: Props) => {
 
   if (props.status === failedStatus) {
     return (
-      <div className="u-padding--25 tw-flex tw-flex-col tw-justify-center tw-items-center">
+      <div className="u-padding--25 tw:flex tw:flex-col tw:justify-center tw:items-center">
         <span className="icon redWarningIcon flex-auto" />
         <div className="flex flex-column alignItems--center u-marginTop--10">
           <p className="u-textColor--error u-fontSize--largest u-fontWeight--bold u-lineHeight--normal">

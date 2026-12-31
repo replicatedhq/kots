@@ -531,7 +531,7 @@ class AirgapRegistrySettings extends Component<Props, State> {
               <InputField
                 autoFocus
                 type={"password"}
-                className="tw-gap-0"
+                className="tw:gap-0"
                 dataTestId="airgap-registry-password"
                 placeholder="password"
                 value={password || ""}

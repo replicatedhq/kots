@@ -387,13 +387,13 @@ export const SupportBundleList = (props: Props) => {
       </div>
 
       <Toast isToastVisible={isToastVisible} type={toastType}>
-        <div className="tw-flex tw-items-center">
-          <p className="tw-ml-2 tw-mr-4">{toastMessage}</p>
+        <div className="tw:flex tw:items-center">
+          <p className="tw:ml-2 tw:mr-4">{toastMessage}</p>
           {toastChild}
           <Icon
             icon="close"
             size={10}
-            className="tw-mx-4 tw-cursor-pointer"
+            className="tw:mx-4 tw:cursor-pointer"
             onClick={() => setIsToastVisible(false)}
           />
         </div>

@@ -180,7 +180,7 @@ export const SupportBundleRow = (props: Props) => {
     setToastChild(
       <span
         onClick={() => setIsCancelled(true)}
-        className="tw-underline tw-cursor-pointer"
+        className="tw:underline tw:cursor-pointer"
         data-testid="btn-support-bundle-delete-undo"
       >
         undo
@@ -488,7 +488,7 @@ export const SupportBundleRow = (props: Props) => {
                 <Icon
                   icon="trash"
                   size={16}
-                  className={"tw-ml-2 error-color clickable"}
+                  className={"tw:ml-2 error-color clickable"}
                 />
               </span>
             </div>

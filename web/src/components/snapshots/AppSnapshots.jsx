@@ -629,7 +629,7 @@ class AppSnapshots extends Component {
             className="InfoSnapshots--wrapper flex flex-auto u-marginBottom--20"
             data-testid="partial-snapshots-recommendation"
           >
-            <Icon icon="info" className="tw-mr-2" size={22} />
+            <Icon icon="info" className="tw:mr-2" size={22} />
             <p className="u-fontSize--small u-fontWeight--normal u-lineHeight--normal u-textColor--accent">
               It’s recommended that you use{" "}
               <Link to="/snapshots" className="link u-fontSize--small">

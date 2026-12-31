@@ -80,13 +80,13 @@ function PreflightResultPage(props: Props) {
     <div className="flex-column flex1 container">
       <KotsPageTitle pageName="Preflight Checks" showAppSlug />
       {Utilities.isInitialAppInstall(selectedApp) && props.isEmbeddedCluster && (
-        <div className="tw-mt-8 tw-shadow-[0_1px_0_#c4c8ca]">
-          <p className="tls-header tw-pb-8 tw-font-bold u-textColor--primary">
+        <div className="tw:mt-8 tw:shadow-[0_1px_0_#c4c8ca]">
+          <p className="tls-header tw:pb-8 tw:font-bold u-textColor--primary">
             Validate the environment & deploy {selectedApp?.name}
           </p>
         </div>
       )}
-      <div className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw-max-h-[60%]">
+      <div className="PreflightChecks--wrapper flex-column u-paddingTop--30 flex1 flex tw:max-h-[60%]">
         {location.pathname.includes("version-history") && (
           <div
             className="u-fontWeight--bold link"
@@ -171,7 +171,7 @@ function PreflightResultPage(props: Props) {
                 preflightResultData={preflightCheck.preflightResults}
                 showRbacError={preflightCheck.showRbacError}
               />
-              <div className="flex justifyContent--flexEnd tw-gap-6">
+              <div className="flex justifyContent--flexEnd tw:gap-6">
                 <button
                   className="btn primary blue"
                   onClick={() => ignorePermissionErrors()}
@@ -185,8 +185,8 @@ function PreflightResultPage(props: Props) {
             </>
           )}
           {preflightCheck?.showPreflightResults && (
-            <div className="tw-mt-6" data-testid="preflight-results-wrapper">
-              <div className="flex flex1 tw-justify-between tw-items-end">
+            <div className="tw:mt-6" data-testid="preflight-results-wrapper">
+              <div className="flex flex1 tw:justify-between tw:items-end">
                 <p
                   className="u-fontSize--large u-textColor--primary u-fontWeight--bold"
                   data-testid="preflight-results-heading"
@@ -213,8 +213,8 @@ function PreflightResultPage(props: Props) {
             </div>
           )}
           {props.fromLicenseFlow && preflightCheck?.showPreflightResults && (
-            <div className="flex-auto flex justifyContent--flexEnd tw-mt-6">
-              <div className="flex tw-gap-6">
+            <div className="flex-auto flex justifyContent--flexEnd tw:mt-6">
+              <div className="flex tw:gap-6">
                 {preflightCheck?.showCancelPreflight && (
                   <Link to={`/app/${slug}`}>
                     <button className="btn secondary blue">
@@ -290,14 +290,14 @@ function PreflightResultPage(props: Props) {
         className="Modal"
       >
         <div
-          className="Modal-body tw-w-[300px]"
+          className="Modal-body tw:w-[300px]"
           data-testid="continue-with-failed-preflights-modal"
         >
-          <p className="u-fontSize--normal u-textColor--bodyCopy u-lineHeight--normal u-marginBottom--20 tw-text-center">
+          <p className="u-fontSize--normal u-textColor--bodyCopy u-lineHeight--normal u-marginBottom--20 tw:text-center">
             Some preflight checks did not pass. <br /> Are you sure you want to
             deploy?
           </p>
-          <div className="u-marginTop--10 flex tw-justify-center">
+          <div className="u-marginTop--10 flex tw:justify-center">
             <button
               type="button"
               className="btn secondary"

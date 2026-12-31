@@ -54,7 +54,7 @@ const ConfigDropdown = (props) => {
         </div>
       ) : null}
       <select
-        className="Input tw-mt-4"
+        className="Input tw:mt-4"
         value={selectedValue}
         onChange={(e) => handleChange(e.target.value)}
       >

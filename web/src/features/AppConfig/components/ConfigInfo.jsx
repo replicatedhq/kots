@@ -40,7 +40,7 @@ const ConfigInfo = ({ fromLicenseFlow, app }) => {
           className="flex alignItems--center u-marginRight--5"
           data-testid="config-info-current"
         >
-          <Icon icon="info" size={18} className="success-color flex tw-mr-2" />
+          <Icon icon="info" size={18} className="success-color flex tw:mr-2" />
           This is the currently deployed config. There{" "}
           {size(pendingVersions) === 1 ? "is" : "are"} {size(pendingVersions)}{" "}
           newer version{size(pendingVersions) === 1 ? "" : "s"} since this one.{" "}
@@ -87,7 +87,7 @@ const ConfigInfo = ({ fromLicenseFlow, app }) => {
         data-testid="config-info-newer"
       >
         <p className="flex alignItems--center u-marginRight--5">
-          <Icon icon="info" size={18} className="flex tw-mr-2" />
+          <Icon icon="info" size={18} className="flex tw:mr-2" />
           This config is {numVersionsNewer} version
           {numVersionsNewer === 1 ? "" : "s"} newer than the currently deployed
           config.{" "}

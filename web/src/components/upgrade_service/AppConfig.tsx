@@ -475,7 +475,7 @@ export const AppConfig = ({
 
   if (configLoading) {
     return (
-      <div className="flex-column flex1 alignItems--center justifyContent--center tw--mt-20">
+      <div className="flex-column flex1 alignItems--center justifyContent--center tw:-mt-20">
         <Loader size="60" />
       </div>
     );
@@ -524,8 +524,8 @@ export const AppConfig = ({
 
   return (
     <div className="flex flex-column u-paddingLeft--20 u-paddingBottom--20 u-paddingRight--20 alignItems--center">
-      <div className="tw-flex tw-flex-col tw-mx-48">
-        <div className="tw-flex tw-justify-center" style={{ gap: "20px" }}>
+      <div className="tw:flex tw:flex-col tw:mx-48">
+        <div className="tw:flex tw:justify-center" style={{ gap: "20px" }}>
           <div
             id="configSidebarWrapper"
             className="config-sidebar-wrapper card-bg clickable"
@@ -619,7 +619,7 @@ export const AppConfig = ({
               <div className="flex alignItems--flexStart">
                 <div className="ConfigError--wrapper flex-column alignItems--flexStart">
                   {(showConfigError || state.showValidationError) && (
-                    <span className="u-textColor--error tw-mb-2 tw-text-xs">
+                    <span className="u-textColor--error tw:mb-2 tw:text-xs">
                       {configErrorMessage || validationErrorMessage}
                     </span>
                   )}
