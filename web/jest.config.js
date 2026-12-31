@@ -6,10 +6,14 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/src/jest-setup.ts'],
 
   // Transform files with babel and ts-jest
+  // The ts wrapper (jest-ts6-transformer.cjs) serves the TypeScript 6 compiler
+  // API to ts-jest's hard-coded require('typescript'); typescript@7 is the
+  // native port used only for `yarn test:typecheck`.
   transform: {
     '^.+\\.(js|jsx|mjs)$': 'babel-jest',
-    '^.+\\.(ts|tsx)$': ['ts-jest', {
-      useESM: true
+    '^.+\\.(ts|tsx)$': ['./jest-ts6-transformer.cjs', {
+      useESM: true,
+      compiler: '@typescript/typescript6'
     }],
   },
 
