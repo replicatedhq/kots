@@ -806,7 +806,7 @@ const Dashboard = (props: Props) => {
               className="Modal DefaultSize"
             >
               <div className="Modal-body">
-                <Paragraph size="16" weight="bold">
+                <Paragraph size="16" $weight="bold">
                   Resource status
                 </Paragraph>
                 <p className="tw-text-xs tw-pt-2">

@@ -57,7 +57,7 @@ export default class ConfigTextarea extends Component {
             key={objKey}
             id={`${this.props.name}-group`}
             className={`field-type-text`}
-            marginTop={hidden || this.props.affix ? "0" : "35px"}
+            $marginTop={hidden || this.props.affix ? "0" : "35px"}
             hidden={hidden}
             order={setOrder(this.props.index, this.props.affix)}
           >
@@ -132,7 +132,7 @@ export default class ConfigTextarea extends Component {
       <ConfigWrapper
         id={`${this.props.name}-group`}
         className={`field-type-text`}
-        marginTop={hidden || this.props.affix ? "0" : "35px"}
+        $marginTop={hidden || this.props.affix ? "0" : "35px"}
         hidden={hidden}
         order={setOrder(this.props.index, this.props.affix)}
       >
