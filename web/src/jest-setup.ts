@@ -13,6 +13,14 @@ if (typeof globalThis.WritableStream === "undefined") {
 // Set default API endpoint for tests to prevent undefined URLs
 process.env.API_ENDPOINT = process.env.API_ENDPOINT || "http://test-api";
 
+// Preserve the real fetch installed by the test environment before it is
+// mocked below. msw 3 resolves request handlers at the network layer, so
+// suites using msw must restore the real fetch: this mock performs no I/O
+// and every request would bypass msw's interception entirely.
+// @ts-ignore
+
+global.__realFetch = global.fetch;
+
 // Mock fetch globally to prevent actual network calls in tests
 const mockFetch = jest.fn().mockImplementation(() => 
   Promise.resolve({

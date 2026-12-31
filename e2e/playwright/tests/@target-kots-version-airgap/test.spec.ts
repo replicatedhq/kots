@@ -11,7 +11,7 @@ import {
 } from '../shared';
 
 test('target kots version', async ({ page }) => {
-  test.setTimeout(20 * 60 * 1000); // 20 minutes
+  test.setTimeout(30 * 60 * 1000); // 30 minutes; the three airgap bundle transfers plus a 6 minute update wait can exceed 20 on a slow runner
 
   await login(page);
   await uploadLicense(page, expect);
@@ -67,7 +67,10 @@ const validateAirgapUpdateRestrictive = async (page: Page, expect: Expect) => {
   await airgapUpdate(page, expect, '/tmp/app.airgap');
 
   const availableUpdateCard = page.getByTestId("available-updates-card");
-  await expect(availableUpdateCard).toContainText(constants.VENDOR_RESTRICTIVE_RELEASE_SEMVER, { timeout: 2 * 60 * 1000 }); // 2 minutes
+  // The ~33MB resumable upload behind airgapUpdate can take minutes on slow
+  // CI runner networks (observed 2026-12-22, when 2 minutes expired with
+  // chunks still in flight); 6 minutes still fits the 30 minute test budget.
+  await expect(availableUpdateCard).toContainText(constants.VENDOR_RESTRICTIVE_RELEASE_SEMVER, { timeout: 6 * 60 * 1000 }); // 6 minutes
 
   await expect(footer).not.toContainText(`${constants.PERMISSIVE_TARGET_KOTS_VERSION} available.`);
 };
