@@ -3,7 +3,7 @@ package types
 import (
 	"testing"
 
-	"github.com/blang/semver"
+	"github.com/blang/semver/v4"
 	"github.com/replicatedhq/kots/pkg/cursor"
 	"github.com/stretchr/testify/require"
 )
